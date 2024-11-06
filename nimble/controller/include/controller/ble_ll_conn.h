@@ -247,6 +247,7 @@ struct ble_ll_conn_power_control_data {
     uint8_t remote_reports_enabled : 1;
 
     uint8_t pending_report_req : 1;
+    uint8_t peer_req_rxd : 1;
 };
 #endif
 

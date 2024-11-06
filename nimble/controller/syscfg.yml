@@ -377,7 +377,7 @@ syscfg.defs:
         description: >
             This option is used to enable/disable support for LE Power
             Control Request.
-        value: 0
+        value: MYNEWT_VAL(BLE_POWER_CONTROL)
         restrictions:
             - '(BLE_VERSION >= 52) if 1'
 

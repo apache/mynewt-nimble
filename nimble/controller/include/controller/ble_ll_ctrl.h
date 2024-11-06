@@ -343,6 +343,10 @@ void ble_ll_hci_ev_send_vs_printf(uint8_t id, const char *fmt, ...);
 void ble_ll_hci_ev_send_vs_llcp_trace(uint8_t type, uint16_t handle, uint16_t count,
                                       void *pdu, size_t length);
 void ble_ll_ctrl_power_report_req_check(struct ble_ll_conn_sm *connsm);
+uint8_t ble_ll_ctrl_power_control_phy_mode_to_bit(uint8_t phy_mode);
+void ble_ll_ctrl_power_change_ind_send(struct ble_ll_conn_sm *connsm, uint8_t phys,
+                                       uint8_t tx_power_flags, int8_t delta,
+                                       int8_t radiative_tx_power);
 void ble_ll_hci_ev_transmit_power_report(struct ble_ll_conn_sm *connsm, uint8_t status,
                                          uint8_t reason, uint8_t phy_mode,
                                          int8_t radiative_tx_power, uint8_t tx_power_flags,

@@ -288,6 +288,7 @@ int ble_ll_conn_hci_read_remote_tx_power_level(const uint8_t *cmdbuf, uint8_t le
 int ble_ll_conn_hci_set_tx_power_report_enable(const uint8_t *cmdbuf, uint8_t len,
                                                uint8_t *rspbuf, uint8_t *rsplen);
 void ble_ll_conn_update_current_local_tx_power(struct ble_ll_conn_sm *connsm);
+void ble_ll_conn_tx_power_compensation_update(int8_t prev_compensation);
 void ble_ll_conn_rx_isr_early_end(void);
 #endif
 
