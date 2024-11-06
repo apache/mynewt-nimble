@@ -215,6 +215,9 @@ struct ble_ll_conn_power_control_data {
      */
     int8_t curr_local_tx_power;
 
+    /* TxPower set for the current connection event */
+    int8_t event_tx_power;
+
     /*
      * Stores local TxPower for each PHY mode.
      * Does not include RF path compensation

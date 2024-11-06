@@ -1502,6 +1502,15 @@ conn_tx_pdu:
     return rc;
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+static void
+ble_ll_conn_event_tx_power_set(struct ble_ll_conn_sm *connsm)
+{
+    connsm->pwr_ctrl.event_tx_power = connsm->pwr_ctrl.curr_local_tx_power;
+    ble_ll_tx_power_set(connsm->pwr_ctrl.event_tx_power);
+}
+#endif
+
 /**
  * Schedule callback for start of connection event.
  *
@@ -1559,7 +1568,7 @@ ble_ll_conn_event_start_cb(struct ble_ll_sched_item *sch)
 #endif
 
 #if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
-    ble_ll_tx_power_set(connsm->pwr_ctrl.curr_local_tx_power);
+    ble_ll_conn_event_tx_power_set(connsm);
 #else
     /* Set the power */
     ble_ll_tx_power_set(g_ble_ll_tx_power);
@@ -2507,6 +2516,22 @@ ble_ll_conn_upd_cancel_pending(struct ble_ll_conn_sm *connsm)
     }
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+void
+ble_ll_conn_update_current_local_tx_power(struct ble_ll_conn_sm *connsm)
+{
+    uint8_t curr_phy_mode;
+
+#if MYNEWT_VAL(BLE_LL_PHY)
+    curr_phy_mode = connsm->phy_data.tx_phy_mode;
+#else
+    curr_phy_mode = BLE_PHY_MODE_1M;
+#endif
+
+    connsm->pwr_ctrl.curr_local_tx_power = connsm->pwr_ctrl.local_tx_power[curr_phy_mode];
+}
+#endif
+
 /**
  * Called to move to the next connection event.
  *
@@ -2844,6 +2869,9 @@ ble_ll_conn_next_event(struct ble_ll_conn_sm *connsm)
             connsm->phy_data.tx_phy_mode =
                                 ble_ll_phy_to_phy_mode(connsm->phy_data.cur_tx_phy,
                                                    connsm->phy_data.pref_opts);
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+            ble_ll_conn_update_current_local_tx_power(connsm);
+#endif
         }
 
         if (connsm->phy_data.new_rx_phy) {
@@ -3813,6 +3841,19 @@ conn_rx_data_pdu_end:
     os_mbuf_free_chain(rxpdu);
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+void
+ble_ll_conn_rx_isr_early_end(void)
+{
+    struct ble_ll_conn_sm *connsm = g_ble_ll_conn_cur_sm;
+
+    /* New power shall take effect before LL_POWER_CONTROL_RSP is sent */
+    if (connsm && (connsm->pwr_ctrl.event_tx_power != connsm->pwr_ctrl.curr_local_tx_power)) {
+        ble_ll_conn_event_tx_power_set(connsm);
+    }
+}
+#endif
+
 /**
  * Called when a packet has been received while in the connection state.
  *
@@ -3850,6 +3891,11 @@ ble_ll_conn_rx_isr_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
 
     rc = -1;
     connsm = g_ble_ll_conn_cur_sm;
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    /* Not every PHY driver calls ble_ll_rx_early_end() */
+    ble_ll_conn_rx_isr_early_end();
+#endif
 
     /* Retrieve the header and payload length */
     hdr_byte = rxbuf[0];

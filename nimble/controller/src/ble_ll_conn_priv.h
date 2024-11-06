@@ -284,6 +284,8 @@ int ble_ll_set_default_sync_transfer_params(const uint8_t *cmdbuf, uint8_t len);
 #if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
 int ble_ll_conn_hci_enhanced_read_tx_power_level(const uint8_t *cmdbuf, uint8_t len,
                                                  uint8_t *rspbuf, uint8_t *rsplen);
+void ble_ll_conn_update_current_local_tx_power(struct ble_ll_conn_sm *connsm);
+void ble_ll_conn_rx_isr_early_end(void);
 #endif
 
 #if MYNEWT_VAL(BLE_LL_CONN_STRICT_SCHED)

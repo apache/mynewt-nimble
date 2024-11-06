@@ -33,6 +33,7 @@
 #include "controller/ble_ll_sync.h"
 #include "controller/ble_ll_tmr.h"
 #include "ble_ll_conn_priv.h"
+#include "ble_ll_priv.h"
 
 #if MYNEWT_VAL(BLE_LL_ROLE_PERIPHERAL) || MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
 
@@ -1370,6 +1371,89 @@ ble_ll_ctrl_rx_subrate_ind(struct ble_ll_conn_sm *connsm, uint8_t *req,
     connsm->flags.subrate_host_req = 0;
 
     return BLE_ERR_MAX;
+}
+#endif
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+static int8_t
+ble_ll_ctrl_rx_power_control_phy_bit_to_mode(uint8_t phy_bit)
+{
+    switch (phy_bit) {
+    case 0x1:
+        return BLE_PHY_MODE_1M;
+#if MYNEWT_VAL(BLE_LL_CFG_FEAT_LE_2M_PHY)
+    case 0x2:
+        return BLE_PHY_MODE_2M;
+#endif
+#if MYNEWT_VAL(BLE_LL_CFG_FEAT_LE_CODED_PHY)
+    case 0x4:
+        return BLE_PHY_MODE_CODED_125KBPS;
+    case 0x8:
+        return BLE_PHY_MODE_CODED_500KBPS;
+#endif
+    default:
+        return -1;
+    }
+}
+
+static void
+ble_ll_ctrl_power_control_rsp_make(struct ble_ll_conn_sm *connsm, uint8_t *ctrdata,
+                                   uint8_t phy_mode, int8_t delta)
+{
+    int8_t prev_tx_power;
+    int8_t new_tx_power;
+
+    prev_tx_power = connsm->pwr_ctrl.local_tx_power[phy_mode];
+
+    if (delta == 0) {
+        new_tx_power = prev_tx_power;
+    } else if (delta == 0x7F) {
+        new_tx_power = ble_ll_tx_power_max();
+    } else {
+        new_tx_power = ble_ll_tx_power_ceil(prev_tx_power + delta);
+    }
+
+    connsm->pwr_ctrl.local_tx_power[phy_mode] = new_tx_power;
+    connsm->pwr_ctrl.local_min_max[phy_mode] = ble_ll_tx_power_min_max(new_tx_power);
+
+    ctrdata[0] = connsm->pwr_ctrl.local_min_max[phy_mode];
+    ctrdata[1] = new_tx_power - prev_tx_power;
+    ctrdata[2] = ble_ll_tx_power_to_radiative(new_tx_power);
+    /* For now, we don't support Acceptable Power Reduction (Vol 6 Part B 5.1.17.1) */
+    ctrdata[3] = 0xff;
+}
+
+static uint8_t
+ble_ll_ctrl_rx_power_control_req(struct ble_ll_conn_sm *connsm, uint8_t *dptr,
+                                 uint8_t *rspbuf)
+{
+    uint8_t phy_bit;
+    int8_t phy_mode;
+    int8_t delta;
+    int8_t radiative_tx_power;
+
+    phy_bit = dptr[0];
+    delta = (int8_t)dptr[1];
+    radiative_tx_power = (int8_t)dptr[2];
+
+    phy_mode = ble_ll_ctrl_rx_power_control_phy_bit_to_mode(phy_bit);
+
+    if (phy_mode < 0) {
+        ble_ll_ctrl_rej_ext_ind_make(BLE_LL_CTRL_POWER_CONTROL_REQ,
+                                     BLE_ERR_UNSUPP_LMP_LL_PARM, rspbuf);
+        return BLE_LL_CTRL_REJECT_IND_EXT;
+    }
+
+    if (radiative_tx_power == 126) {
+        ble_ll_ctrl_rej_ext_ind_make(BLE_LL_CTRL_POWER_CONTROL_REQ,
+                                     BLE_ERR_INV_LMP_LL_PARM, rspbuf);
+        return BLE_LL_CTRL_REJECT_IND_EXT;
+    }
+
+    ble_ll_ctrl_power_control_rsp_make(connsm, rspbuf, phy_mode, delta);
+    ble_ll_conn_update_current_local_tx_power(connsm);
+
+    return BLE_LL_CTRL_POWER_CONTROL_RSP;
 }
 #endif
 
@@ -3051,6 +3135,9 @@ ble_ll_ctrl_rx_pdu(struct ble_ll_conn_sm *connsm, struct os_mbuf *om)
     case BLE_LL_CTRL_SUBRATE_IND:
         feature = BLE_LL_FEAT_CONN_SUBRATING;
         break;
+    case BLE_LL_CTRL_POWER_CONTROL_REQ:
+        feature = BLE_LL_FEAT_POWER_CTRL_REQ;
+        break;
     default:
         feature = 0;
         break;
@@ -3209,6 +3296,11 @@ ble_ll_ctrl_rx_pdu(struct ble_ll_conn_sm *connsm, struct os_mbuf *om)
         break;
     case BLE_LL_CTRL_SUBRATE_IND:
         rsp_opcode = ble_ll_ctrl_rx_subrate_ind(connsm, dptr, rspdata);
+        break;
+#endif
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    case BLE_LL_CTRL_POWER_CONTROL_REQ:
+        rsp_opcode = ble_ll_ctrl_rx_power_control_req(connsm, dptr, rspdata);
         break;
 #endif
     default:

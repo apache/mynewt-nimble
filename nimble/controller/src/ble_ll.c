@@ -1355,6 +1355,11 @@ ble_ll_rx_early_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
         ble_ll_iso_big_sync_rx_isr_early_end(rxbuf, rxhdr);
     }
 #endif
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    if (BLE_MBUF_HDR_RX_STATE(rxhdr) == BLE_LL_STATE_CONNECTION) {
+        ble_ll_conn_rx_isr_early_end();
+    }
+#endif
 }
 
 uint8_t
@@ -2135,6 +2140,26 @@ ble_ll_tx_power_max(void)
     }
 
     return ble_ll_tx_power_round(INT8_MIN);
+}
+
+int
+ble_ll_tx_power_ceil(int tx_power)
+{
+    int level;
+    int max;
+    int i;
+
+    max = ble_ll_tx_power_max();
+
+    /* PHY may round power down, so find lowest level that is high enough */
+    for (i = INT8_MIN; i <= INT8_MAX; i++) {
+        level = ble_ll_tx_power_round(i);
+        if (level >= tx_power) {
+            return MIN(level, max);
+        }
+    }
+
+    return max;
 }
 
 uint8_t
