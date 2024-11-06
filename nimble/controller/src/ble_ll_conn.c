@@ -1880,6 +1880,7 @@ ble_ll_conn_init_tx_power(struct ble_ll_conn_sm *connsm)
     for (i = 0; i < BLE_PHY_NUM_MODE; i++) {
         connsm->pwr_ctrl.local_tx_power[i] = tx_power;
         connsm->pwr_ctrl.local_min_max[i] = min_max;
+        connsm->pwr_ctrl.remote_radiative_tx_power[i] = 127;
     }
 
     connsm->pwr_ctrl.curr_local_tx_power = tx_power;
@@ -2521,6 +2522,8 @@ void
 ble_ll_conn_update_current_local_tx_power(struct ble_ll_conn_sm *connsm)
 {
     uint8_t curr_phy_mode;
+    int8_t new_tx_power;
+    int8_t delta;
 
 #if MYNEWT_VAL(BLE_LL_PHY)
     curr_phy_mode = connsm->phy_data.tx_phy_mode;
@@ -2528,7 +2531,21 @@ ble_ll_conn_update_current_local_tx_power(struct ble_ll_conn_sm *connsm)
     curr_phy_mode = BLE_PHY_MODE_1M;
 #endif
 
-    connsm->pwr_ctrl.curr_local_tx_power = connsm->pwr_ctrl.local_tx_power[curr_phy_mode];
+    new_tx_power = connsm->pwr_ctrl.local_tx_power[curr_phy_mode];
+    if (connsm->pwr_ctrl.curr_local_tx_power == new_tx_power) {
+        return;
+    }
+
+    delta = new_tx_power - connsm->pwr_ctrl.curr_local_tx_power;
+    connsm->pwr_ctrl.curr_local_tx_power = new_tx_power;
+
+    if (connsm->pwr_ctrl.local_reports_enabled) {
+        ble_ll_hci_ev_transmit_power_report(connsm, BLE_ERR_SUCCESS, 0x00,
+                                            curr_phy_mode,
+                                            ble_ll_tx_power_to_radiative(new_tx_power),
+                                            connsm->pwr_ctrl.local_min_max[curr_phy_mode],
+                                            delta);
+    }
 }
 #endif
 

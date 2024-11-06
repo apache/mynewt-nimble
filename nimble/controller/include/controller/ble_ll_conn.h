@@ -137,6 +137,9 @@ struct ble_ll_conn_sm_flags {
 #if MYNEWT_VAL(BLE_LL_CONN_INIT_AUTO_DLE)
     uint32_t pending_initiate_dle : 1;
 #endif
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    uint32_t power_request_host_w4event : 1;
+#endif
 #if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_ENHANCED_CONN_UPDATE)
     uint8_t subrate_trans : 1;
     uint8_t subrate_ind_txd : 1;
@@ -219,6 +222,12 @@ struct ble_ll_conn_power_control_data {
     int8_t event_tx_power;
 
     /*
+     * Stores remote TxPower for each PHY mode.
+     * Updated when power control response PDU or power change IND is received
+     */
+    int8_t remote_radiative_tx_power[BLE_PHY_NUM_MODE];
+
+    /*
      * Stores local TxPower for each PHY mode.
      * Does not include RF path compensation
      */
@@ -226,6 +235,18 @@ struct ble_ll_conn_power_control_data {
 
     /* Stores min max flags for each PHY mode */
     int8_t local_min_max[BLE_PHY_NUM_MODE];
+
+    /* Indicates on which PHY we requested Power Control Request Procedure */
+    uint8_t req_phy_mode;
+
+    /* Stores delta for Power Control Request */
+    int8_t req_delta;
+
+    /* Flags that indicate if reports are enabled */
+    uint8_t local_reports_enabled : 1;
+    uint8_t remote_reports_enabled : 1;
+
+    uint8_t pending_report_req : 1;
 };
 #endif
 
