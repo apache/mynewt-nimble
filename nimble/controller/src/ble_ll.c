@@ -2116,6 +2116,51 @@ ble_ll_tx_power_round(int tx_power)
     return tx_power;
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+int
+ble_ll_tx_power_max(void)
+{
+    int limit;
+    int level;
+    int i;
+
+    limit = MIN(MYNEWT_VAL(BLE_LL_TX_PWR_MAX_DBM) - g_ble_ll_tx_power_compensation,
+                INT8_MAX);
+
+    for (i = limit; i > INT8_MIN; i--) {
+        level = ble_ll_tx_power_round(i);
+        if (level <= limit) {
+            return level;
+        }
+    }
+
+    return ble_ll_tx_power_round(INT8_MIN);
+}
+
+uint8_t
+ble_ll_tx_power_min_max(int tx_power)
+{
+    uint8_t flags = 0;
+
+    if (tx_power <= ble_ll_tx_power_round(INT8_MIN)) {
+        flags |= 0x01;
+    }
+    if (tx_power >= ble_ll_tx_power_max()) {
+        flags |= 0x02;
+    }
+
+    return flags;
+}
+
+int8_t
+ble_ll_tx_power_to_radiative(int tx_power)
+{
+    tx_power += g_ble_ll_tx_power_compensation;
+
+    return MAX(-127, MIN(tx_power, 20));
+}
+#endif
+
 void
 ble_ll_tx_power_set(int tx_power)
 {

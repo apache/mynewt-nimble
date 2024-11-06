@@ -207,6 +207,25 @@ struct ble_ll_conn_subrate_req_params {
     uint16_t supervision_tmo;
 };
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+struct ble_ll_conn_power_control_data {
+    /*
+     * Current local TxPower.
+     * Updated when PHY is changed or when current PHY's TxPower is changed
+     */
+    int8_t curr_local_tx_power;
+
+    /*
+     * Stores local TxPower for each PHY mode.
+     * Does not include RF path compensation
+     */
+    int8_t local_tx_power[BLE_PHY_NUM_MODE];
+
+    /* Stores min max flags for each PHY mode */
+    int8_t local_min_max[BLE_PHY_NUM_MODE];
+};
+#endif
+
 /* Connection state machine */
 struct ble_ll_conn_sm
 {
@@ -407,6 +426,10 @@ struct ble_ll_conn_sm
     uint16_t css_slot_idx;
     uint16_t css_slot_idx_pending;
     uint8_t css_period_idx;
+#endif
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    struct ble_ll_conn_power_control_data pwr_ctrl;
 #endif
 };
 

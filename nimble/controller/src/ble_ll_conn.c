@@ -1558,8 +1558,12 @@ ble_ll_conn_event_start_cb(struct ble_ll_sched_item *sch)
     ble_phy_mode_set(connsm->phy_data.tx_phy_mode, connsm->phy_data.rx_phy_mode);
 #endif
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    ble_ll_tx_power_set(connsm->pwr_ctrl.curr_local_tx_power);
+#else
     /* Set the power */
     ble_ll_tx_power_set(g_ble_ll_tx_power);
+#endif
 
     switch (connsm->conn_role) {
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
@@ -1851,6 +1855,28 @@ ble_ll_conn_auth_pyld_timer_start(struct ble_ll_conn_sm *connsm)
 }
 #endif
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+static void
+ble_ll_conn_init_tx_power(struct ble_ll_conn_sm *connsm)
+{
+    int8_t tx_power;
+    uint8_t min_max;
+    int i;
+
+    memset(&connsm->pwr_ctrl, 0, sizeof(connsm->pwr_ctrl));
+
+    tx_power = MIN(g_ble_ll_tx_power, ble_ll_tx_power_max());
+    min_max = ble_ll_tx_power_min_max(tx_power);
+
+    for (i = 0; i < BLE_PHY_NUM_MODE; i++) {
+        connsm->pwr_ctrl.local_tx_power[i] = tx_power;
+        connsm->pwr_ctrl.local_min_max[i] = min_max;
+    }
+
+    connsm->pwr_ctrl.curr_local_tx_power = tx_power;
+}
+#endif
+
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
 static void
 ble_ll_conn_central_common_init(struct ble_ll_conn_sm *connsm)
@@ -2136,6 +2162,10 @@ ble_ll_conn_sm_new(struct ble_ll_conn_sm *connsm)
     connsm->phy_data.pref_mask_rx = g_ble_ll_data.ll_pref_rx_phys;
     connsm->phy_data.pref_opts = 0;
     connsm->phy_tx_transition = 0;
+#endif
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    ble_ll_conn_init_tx_power(connsm);
 #endif
 
     /* Reset current control procedure */
