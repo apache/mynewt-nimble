@@ -959,6 +959,8 @@ ble_ll_scan_sm_start(struct ble_ll_scan_sm *scansm)
     /* Reset scan request backoff parameters to default */
     scansm->upper_limit = 1;
     scansm->backoff_count = 1;
+    scansm->scan_rsp_cons_ok = 0;
+    scansm->scan_rsp_cons_fails = 0;
     scansm->scan_rsp_pending = 0;
 
     /* Forget filtered advertisers from previous scan. */
