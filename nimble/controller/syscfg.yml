@@ -721,8 +721,11 @@ syscfg.vals.BLE_LL_CFG_FEAT_LL_EXT_ADV:
     BLE_HW_WHITELIST_ENABLE: 0
     BLE_LL_SCAN_AUX_SEGMENT_CNT: 8
 
-syscfg.vals.'BLE_ISO_BROADCAST_SOURCE || BLE_ISO_BROADCAST_SINK':
+syscfg.vals.BLE_ISO_BROADCAST_SOURCE:
     BLE_LL_ISO_BROADCASTER: 1
+
+syscfg.vals.BLE_ISO_BROADCAST_SINK:
+    BLE_LL_ISO_BROADCAST_SYNC: 1
 
 syscfg.vals.BLE_LL_ISO_BROADCASTER:
     BLE_LL_CFG_FEAT_LE_ENCRYPTION: 1
@@ -733,6 +736,8 @@ syscfg.vals.'BLE_LL_ISO_BROADCASTER || BLE_LL_ISO_BROADCAST_SYNC':
 
 syscfg.vals.BLE_LL_ISO_BROADCAST_SYNC:
     BLE_LL_PERIODIC_ADV_SYNC_BIGINFO_REPORTS: 1
+    # LE Audio broadcast sources send AUX_ADV_IND, PA and BIG on 2M
+    BLE_LL_CFG_FEAT_LE_2M_PHY: 1
 
 # Enable vendor event on assert in standalone build to make failed assertions in
 # controller code visible when connected to external host
