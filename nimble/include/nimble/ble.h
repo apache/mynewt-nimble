@@ -119,6 +119,8 @@ struct ble_mbuf_hdr_rxinfo
 #define BLE_MBUF_HDR_F_MIC_FAILURE      (0x0020)
 #define BLE_MBUF_HDR_F_SCAN_RSP_TXD     (0x0010)
 #define BLE_MBUF_HDR_F_SCAN_RSP_RXD     (0x0008)
+/* The PHY could not check the MIC: the encrypted MIC follows the payload */
+#define BLE_MBUF_HDR_F_MIC_DEFERRED     (0x0001)
 
 /* Transmit info. NOTE: no flags defined */
 struct ble_mbuf_hdr_txinfo
@@ -185,6 +187,9 @@ struct ble_mbuf_hdr
 
 #define BLE_MBUF_HDR_CRC_OK(hdr)        \
     (!!((hdr)->rxinfo.flags & BLE_MBUF_HDR_F_CRC_OK))
+
+#define BLE_MBUF_HDR_MIC_DEFERRED(hdr)      \
+    (!!((hdr)->rxinfo.flags & BLE_MBUF_HDR_F_MIC_DEFERRED))
 
 #define BLE_MBUF_HDR_MIC_FAILURE(hdr)   \
     (!!((hdr)->rxinfo.flags & BLE_MBUF_HDR_F_MIC_FAILURE))

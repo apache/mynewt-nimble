@@ -18,10 +18,14 @@
  */
 
 #include <stdint.h>
+#include <string.h>
 #include <nimble/ble.h>
+#include <controller/ble_ll.h>
 #include <controller/ble_ll_crypto.h>
 #include <controller/ble_hw.h>
+#include <mbedtls/aes.h>
 #include <mbedtls/cmac.h>
+#include <os/os_mbuf.h>
 
 int
 ble_ll_crypto_cmac(const uint8_t *key, const uint8_t *in, int len,
@@ -48,4 +52,97 @@ ble_ll_crypto_h8(const uint8_t *k, const uint8_t *s, const uint8_t *key_id,
     }
 
     return ble_ll_crypto_cmac(ik, key_id, 4, out);
+}
+
+int
+ble_ll_crypto_mic_check(const uint8_t *key, uint64_t pkt_counter,
+                        uint8_t dir_bit, const uint8_t *iv, uint8_t hdr_byte,
+                        const struct os_mbuf *om, uint16_t off, uint8_t len)
+{
+    /* Not on the stack: the LL task stack is small */
+    static mbedtls_aes_context aes;
+    uint8_t nonce[13];
+    uint8_t blk[16];
+    uint8_t x[16];
+    uint8_t mic[BLE_LL_DATA_MIC_LEN];
+    uint8_t pos;
+    uint8_t n;
+    int rc;
+    int i;
+
+    /* Core 6.0, Vol 6, Part E, 2.1: CCM with M = 4, L = 2 */
+    put_le32(&nonce[0], pkt_counter);
+    nonce[4] = ((pkt_counter >> 32) & 0x7f) | (dir_bit ? 0x80 : 0);
+    memcpy(&nonce[5], iv, 8);
+
+    mbedtls_aes_init(&aes);
+    rc = mbedtls_aes_setkey_enc(&aes, key, 128);
+    if (rc != 0) {
+        goto done;
+    }
+
+    /* B0 */
+    x[0] = 0x49;
+    memcpy(&x[1], nonce, sizeof(nonce));
+    x[14] = 0;
+    x[15] = len;
+    rc = mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, x, x);
+    if (rc != 0) {
+        goto done;
+    }
+
+    /* B1: the masked header octet is the only additional data */
+    memset(blk, 0, sizeof(blk));
+    blk[1] = 1;
+    blk[2] = hdr_byte;
+    for (i = 0; i < 16; i++) {
+        x[i] ^= blk[i];
+    }
+    rc = mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, x, x);
+    if (rc != 0) {
+        goto done;
+    }
+
+    for (pos = 0; pos < len; pos += n) {
+        n = min(16, len - pos);
+        memset(blk, 0, sizeof(blk));
+        rc = os_mbuf_copydata(om, off + pos, n, blk);
+        if (rc != 0) {
+            goto done;
+        }
+        for (i = 0; i < 16; i++) {
+            x[i] ^= blk[i];
+        }
+        rc = mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, x, x);
+        if (rc != 0) {
+            goto done;
+        }
+    }
+
+    /* The MIC is encrypted with the key stream block A0 */
+    blk[0] = 0x01;
+    memcpy(&blk[1], nonce, sizeof(nonce));
+    blk[14] = 0;
+    blk[15] = 0;
+    rc = mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, blk, blk);
+    if (rc != 0) {
+        goto done;
+    }
+
+    rc = os_mbuf_copydata(om, off + len, sizeof(mic), mic);
+    if (rc != 0) {
+        goto done;
+    }
+
+    for (i = 0; i < BLE_LL_DATA_MIC_LEN; i++) {
+        if ((x[i] ^ blk[i]) != mic[i]) {
+            rc = -1;
+            break;
+        }
+    }
+
+done:
+    mbedtls_aes_free(&aes);
+
+    return rc == 0 ? 0 : -1;
 }

@@ -21,6 +21,7 @@
 #include "ble_ll_iso_big_priv.h"
 #include "ble_ll_priv.h"
 #include <controller/ble_ll.h>
+#include <controller/ble_ll_crypto.h>
 #include <controller/ble_ll_hci.h>
 #include <controller/ble_ll_isoal.h>
 #include <controller/ble_ll_pdu.h>
@@ -50,6 +51,9 @@
 #define BIG_CTRL_PDU_MAX_LEN                                                  \
     (1 + max(sizeof(struct ble_ll_big_ctrl_chan_map_ind),                     \
              sizeof(struct ble_ll_big_ctrl_term_ind)))
+
+/* Packet counter appended to a PDU whose MIC the PHY could not check */
+#define MIC_DEFERRED_CTR_LEN 5
 
 /* CSSN initial value, that is out of the allowed range (1-7) */
 #define CSSN_INITIAL                       0xF
@@ -90,6 +94,8 @@ STATS_SECT_START(ble_ll_iso_big_sync_stats)
     STATS_SECT_ENTRY(rx_data_bytes)
     STATS_SECT_ENTRY(rx_malformed_ctrl_pdus)
     STATS_SECT_ENTRY(rx_pdus_no_mem)
+    STATS_SECT_ENTRY(rx_mic_deferred)
+    STATS_SECT_ENTRY(rx_mic_deferred_failures)
 STATS_SECT_END
 STATS_SECT_DECL(ble_ll_iso_big_sync_stats) ble_ll_iso_big_sync_stats;
 
@@ -101,6 +107,8 @@ STATS_NAME_START(ble_ll_iso_big_sync_stats)
     STATS_NAME(ble_ll_iso_big_sync_stats, rx_data_bytes)
     STATS_NAME(ble_ll_iso_big_sync_stats, rx_malformed_ctrl_pdus)
     STATS_NAME(ble_ll_iso_big_sync_stats, rx_pdus_no_mem)
+    STATS_NAME(ble_ll_iso_big_sync_stats, rx_mic_deferred)
+    STATS_NAME(ble_ll_iso_big_sync_stats, rx_mic_deferred_failures)
 STATS_NAME_END(ble_ll_iso_big_sync_stats)
 
 static struct ble_ll_iso_big *
@@ -1282,6 +1290,60 @@ ble_ll_iso_big_sync_term_ind(struct ble_ll_iso_big *big, struct os_mbuf *rxpdu)
     big->control_instant = le16toh(ind.instant);
 }
 
+/* Checks the MIC that the PHY left to the LL, and removes it from the PDU */
+static int
+ble_ll_iso_big_sync_mic_check(struct ble_ll_iso_big *big, struct os_mbuf *rxpdu,
+                              const struct ble_mbuf_hdr *rxhdr)
+{
+    uint8_t ctr[MIC_DEFERRED_CTR_LEN];
+    const struct ble_ll_iso_bis *bis;
+    const uint8_t *iv;
+    uint64_t pkt_counter;
+    uint16_t len;
+    uint8_t pyld_len;
+    uint8_t hdr_byte;
+    int rc;
+
+    STATS_INC(ble_ll_iso_big_sync_stats, rx_mic_deferred);
+
+    len = OS_MBUF_PKTLEN(rxpdu);
+    if (os_mbuf_copydata(rxpdu, len - sizeof(ctr), sizeof(ctr), ctr) != 0) {
+        return -1;
+    }
+    pkt_counter = get_le32(&ctr[0]) | ((uint64_t)ctr[4] << 32);
+
+    hdr_byte = rxpdu->om_data[0];
+    pyld_len = rxpdu->om_data[1];
+    if (len != BLE_LL_PDU_HDR_LEN + pyld_len + BLE_LL_DATA_MIC_LEN + sizeof(ctr)) {
+        return -1;
+    }
+
+    iv = big->iv;
+    if (BLE_LL_BIS_LLID_IS_DATA(hdr_byte)) {
+        iv = NULL;
+        STAILQ_FOREACH(bis, &big->bis_q, bis_q_next) {
+            if (BLE_LL_CONN_HANDLE_IDX(bis->conn.handle) == rxhdr->rxinfo.handle) {
+                iv = bis->iv;
+                break;
+            }
+        }
+        if (iv == NULL) {
+            return -1;
+        }
+    }
+
+    rc = ble_ll_crypto_mic_check(big->gsk, pkt_counter, 1, iv,
+                                 hdr_byte & BLE_LL_PDU_HEADERMASK_BIS, rxpdu,
+                                 BLE_LL_PDU_HDR_LEN, pyld_len);
+    os_mbuf_adj(rxpdu, -(int)(BLE_LL_DATA_MIC_LEN + sizeof(ctr)));
+
+    if (rc != 0) {
+        STATS_INC(ble_ll_iso_big_sync_stats, rx_mic_deferred_failures);
+    }
+
+    return rc;
+}
+
 static void
 ble_ll_iso_big_sync_ctrl_pdu_in(struct ble_ll_iso_big *big, struct os_mbuf *rxpdu)
 {
@@ -1312,13 +1374,18 @@ ble_ll_iso_big_sync_rx_isr_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
     struct ble_ll_iso_big *big;
     uint8_t rx_pyld_len;
     struct os_mbuf *rxpdu = NULL;
+    uint8_t ctr[MIC_DEFERRED_CTR_LEN];
+    uint64_t pkt_counter;
+    uint16_t pdu_len;
     bool alloc_rxpdu;
+    bool mic_deferred;
     bool to_rx;
 
     big = g_ble_ll_iso_big_curr;
     BLE_LL_ASSERT(big);
 
     rx_pyld_len = rxbuf[1];
+    mic_deferred = BLE_MBUF_HDR_MIC_DEFERRED(rxhdr);
 
     /**
      * No need to alloc rxpdu for BIG Control PDU with invalid CRC.
@@ -1333,7 +1400,13 @@ ble_ll_iso_big_sync_rx_isr_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
 
     if (alloc_rxpdu) {
         /* Allocate buffer to copy the Broadcast Isochronous PDU header and payload */
-        rxpdu = ble_ll_rxpdu_alloc(BLE_LL_PDU_HDR_LEN + rx_pyld_len);
+        pdu_len = BLE_LL_PDU_HDR_LEN + rx_pyld_len;
+        if (mic_deferred) {
+            /* The encrypted MIC follows the payload */
+            pdu_len += BLE_LL_DATA_MIC_LEN;
+        }
+
+        rxpdu = ble_ll_rxpdu_alloc(pdu_len);
         if (rxpdu == NULL) {
             STATS_INC(ble_ll_iso_big_sync_stats, rx_pdus_no_mem);
         } else if (big->rx_bis && big->rx_pdu_idx < 32) {
@@ -1351,6 +1424,25 @@ ble_ll_iso_big_sync_rx_isr_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
         /* Copy the packet header, used to dispatch data and control PDUs */
         memcpy(BLE_MBUF_HDR_PTR(rxpdu), rxhdr, sizeof(struct ble_mbuf_hdr));
 
+        if (mic_deferred) {
+            /* The MIC is checked by the LL task, by when the event may have
+             * moved on: keep the packet counter of the nonce with the PDU.
+             */
+            pkt_counter = big->bis_counter;
+            if (big->rx_bis) {
+                pkt_counter += big->rx_pdu_idx;
+            }
+            put_le32(&ctr[0], pkt_counter);
+            ctr[4] = pkt_counter >> 32;
+            if (os_mbuf_append(rxpdu, ctr, sizeof(ctr)) != 0) {
+                STATS_INC(ble_ll_iso_big_sync_stats, rx_pdus_no_mem);
+                os_mbuf_free_chain(rxpdu);
+                rxpdu = NULL;
+            }
+        }
+    }
+
+    if (rxpdu) {
         ble_ll_rx_pdu_in(rxpdu);
     }
 
@@ -1470,6 +1562,16 @@ ble_ll_iso_big_sync_rx_pdu_in(struct os_mbuf **rxpdu, struct ble_mbuf_hdr *rxhdr
     big = big_ll_iso_big_find(pdu_user_data.big_handle);
     if (big == NULL) {
         STATS_INC(ble_ll_iso_big_sync_stats, no_big);
+        /* rxpdu will be free'd */
+        return;
+    }
+
+    if (BLE_MBUF_HDR_MIC_DEFERRED(rxhdr) &&
+        ble_ll_iso_big_sync_mic_check(big, *rxpdu, rxhdr) != 0) {
+        /* As for a MIC failure detected by the PHY */
+        if (ble_ll_iso_big_sync_pending(big)) {
+            big->term_reason = BLE_ERR_CONN_TERM_MIC;
+        }
         /* rxpdu will be free'd */
         return;
     }
