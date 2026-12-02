@@ -552,7 +552,9 @@ syscfg.defs:
     BLE_LL_ISO_BROADCAST_SYNC_MAX_BN:
         description: >
             Maximum number of bursts that can be received per broadcast isochronous stream event.
-        value: 2
+            BIGs with a higher BN are rejected. The default accepts any BN
+            allowed by the specification.
+        value: 7
         experimental: 1
     BLE_LL_ISO_HCI_FEEDBACK_INTERVAL_MS:
         description: >
