@@ -152,8 +152,10 @@ struct ble_phy_obj
     uint8_t phy_transition_late;
     uint8_t phy_rx_started;
     uint8_t phy_encrypted;
-#if PHY_USE_HEADERMASK_WORKAROUND
+#if PHY_USE_HEADERMASK_WORKAROUND || PHY_USE_HEADERMASK_RX_WORKAROUND
     uint8_t phy_headermask;
+#endif
+#if PHY_USE_HEADERMASK_WORKAROUND
     uint8_t phy_headerbyte;
 #endif
     uint8_t phy_privacy;
@@ -1317,6 +1319,41 @@ ble_phy_tx_end_isr(void)
     ble_phy_transition(transition, tifs_anchor, tifs_usecs, wfr_usecs, BLE_PHY_STATE_TX);
 }
 
+#if MYNEWT_VAL(BLE_LL_CFG_FEAT_LE_ENCRYPTION)
+#if PHY_USE_HEADERMASK_RX_WORKAROUND
+/*
+ * The CCM masks the header with the data channel PDU mask, so the MIC check
+ * of a PDU fails if the header has a bit set that only the mask of its PDU
+ * type clears (CSTF of a BIS PDU). The payload is decrypted correctly, as
+ * only the MIC depends on the header. Checking the MIC again with the CCM
+ * takes longer than the gap to the next subevent, so it is left to the LL:
+ * the encrypted MIC is placed after the payload, where the LL finds it.
+ */
+static bool
+ble_phy_rx_mic_defer(uint8_t *dptr)
+{
+    const uint8_t *enc = (const uint8_t *)&g_ble_phy_enc_buf[0];
+    uint8_t hdr_byte = enc[0];
+
+    if ((hdr_byte & g_ble_phy_data.phy_headermask) ==
+        (hdr_byte & BLE_LL_PDU_HEADERMASK_DATA)) {
+        /* The MIC failure is not caused by the header mask */
+        return false;
+    }
+
+    memcpy(&dptr[3 + dptr[1]], &enc[3 + dptr[1]], BLE_LL_DATA_MIC_LEN);
+
+    return true;
+}
+#else
+static inline bool
+ble_phy_rx_mic_defer(uint8_t *dptr)
+{
+    return false;
+}
+#endif
+#endif
+
 static void
 ble_phy_rx_end_isr(void)
 {
@@ -1352,7 +1389,11 @@ ble_phy_rx_end_isr(void)
 
             /* Only set MIC failure flag if frame is not zero length */
             if ((dptr[1] != 0) && (NRF_CCM->MICSTATUS == 0)) {
-                ble_hdr->rxinfo.flags |= BLE_MBUF_HDR_F_MIC_FAILURE;
+                if (ble_phy_rx_mic_defer(dptr)) {
+                    ble_hdr->rxinfo.flags |= BLE_MBUF_HDR_F_MIC_DEFERRED;
+                } else {
+                    ble_hdr->rxinfo.flags |= BLE_MBUF_HDR_F_MIC_FAILURE;
+                }
             }
 
             /*
@@ -1835,7 +1876,7 @@ ble_phy_encrypt_enable(const uint8_t *key)
 #ifdef NRF5340_XXAA
     NRF_CCM->HEADERMASK = BLE_LL_PDU_HEADERMASK_DATA;
 #endif
-#if PHY_USE_HEADERMASK_WORKAROUND
+#if PHY_USE_HEADERMASK_WORKAROUND || PHY_USE_HEADERMASK_RX_WORKAROUND
     g_ble_phy_data.phy_headermask = BLE_LL_PDU_HEADERMASK_DATA;
 #endif
 }
@@ -1846,7 +1887,7 @@ ble_phy_encrypt_header_mask_set(uint8_t mask)
 #ifdef NRF5340_XXAA
     NRF_CCM->HEADERMASK = mask;
 #endif
-#if PHY_USE_HEADERMASK_WORKAROUND
+#if PHY_USE_HEADERMASK_WORKAROUND || PHY_USE_HEADERMASK_RX_WORKAROUND
     g_ble_phy_data.phy_headermask = mask;
 #endif
 }

@@ -29,6 +29,15 @@
 #define PHY_USE_HEADERMASK_WORKAROUND 1
 #endif
 
+/* Without the HEADERMASK register the CCM masks the header with the data
+ * channel PDU mask. That includes the CSTF bit of a BIS PDU in the MIC,
+ * so the MIC check of an encrypted BIS PDU sent with CSTF set fails.
+ */
+#if defined(NRF52840_XXAA) || defined(NRF52832_XXAA) || \
+    defined(NRF52811_XXAA) || defined(NRF52810_XXAA) || defined(NRF52805_XXAA)
+#define PHY_USE_HEADERMASK_RX_WORKAROUND 1
+#endif
+
 #define PHY_USE_DEBUG_1     (MYNEWT_VAL(BLE_PHY_DBG_TIME_TXRXEN_READY_PIN) >= 0)
 #define PHY_USE_DEBUG_2     (MYNEWT_VAL(BLE_PHY_DBG_TIME_ADDRESS_END_PIN) >= 0)
 #define PHY_USE_DEBUG_3     (MYNEWT_VAL(BLE_PHY_DBG_TIME_WFR_PIN) >= 0)
