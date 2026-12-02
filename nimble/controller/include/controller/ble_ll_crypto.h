@@ -43,6 +43,28 @@ ble_ll_crypto_h7(const uint8_t *salt, const uint8_t *w, uint8_t *out)
 int ble_ll_crypto_h8(const uint8_t *k, const uint8_t *s, const uint8_t *key_id,
                      uint8_t *out);
 
+struct os_mbuf;
+
+/**
+ * Checks the MIC of a received, decrypted LL PDU (Core 6.0, Vol 6, Part E).
+ *
+ * @param key           Session key
+ * @param pkt_counter   Packet counter (39 bits)
+ * @param dir_bit       Direction bit of the nonce
+ * @param iv            IV, 8 octets
+ * @param hdr_byte      First octet of the PDU header, already masked
+ * @param om            PDU
+ * @param off           Offset of the payload in om, followed by the
+ *                      encrypted MIC
+ * @param len           Payload length, without the MIC
+ *
+ * @return 0 if the MIC is correct, -1 otherwise
+ */
+int ble_ll_crypto_mic_check(const uint8_t *key, uint64_t pkt_counter,
+                            uint8_t dir_bit, const uint8_t *iv,
+                            uint8_t hdr_byte, const struct os_mbuf *om,
+                            uint16_t off, uint8_t len);
+
 #ifdef __cplusplus
 }
 #endif
