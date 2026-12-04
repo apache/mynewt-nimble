@@ -1104,17 +1104,17 @@ le_encryption_changed(struct ble_gap_conn_desc *desc)
     encrypted = (bool) desc->sec_state.encrypted;
 
     memcpy(&ev.address, &desc->peer_ota_addr, sizeof(ev.address));
-    ev.level = 0;
+    ev.level = BTP_GAP_SEC_LEVEL_NO_SECURITY;
 
     if (desc->sec_state.encrypted) {
         if (desc->sec_state.authenticated) {
             if (desc->sec_state.key_size == 16) {
-                ev.level = 3;
+                ev.level = BTP_GAP_SEC_LEVEL_AUTH_SC_ENC;
             } else {
-                ev.level = 2;
+                ev.level = BTP_GAP_SEC_LEVEL_AUTH_ENC;
             }
         } else {
-            ev.level = 1;
+            ev.level = BTP_GAP_SEC_LEVEL_UNAUTH_ENC;
         }
     }
 
