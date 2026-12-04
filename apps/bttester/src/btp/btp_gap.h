@@ -403,6 +403,10 @@ struct btp_gap_conn_param_update_ev {
 } __packed;
 
 #define BTP_GAP_EV_SEC_LEVEL_CHANGED    0x89
+#define BTP_GAP_SEC_LEVEL_NO_SECURITY    1
+#define BTP_GAP_SEC_LEVEL_UNAUTH_ENC     2
+#define BTP_GAP_SEC_LEVEL_AUTH_ENC       3
+#define BTP_GAP_SEC_LEVEL_AUTH_SC_ENC    4
 struct btp_gap_sec_level_changed_ev {
     ble_addr_t address;
     uint8_t level;
