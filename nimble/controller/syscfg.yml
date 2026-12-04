@@ -552,7 +552,9 @@ syscfg.defs:
     BLE_LL_ISO_BROADCAST_SYNC_MAX_BN:
         description: >
             Maximum number of bursts that can be received per broadcast isochronous stream event.
-        value: 2
+            BIGs with a higher BN are rejected. The default accepts any BN
+            allowed by the specification.
+        value: 7
         experimental: 1
     BLE_LL_ISO_HCI_FEEDBACK_INTERVAL_MS:
         description: >
@@ -719,15 +721,23 @@ syscfg.vals.BLE_LL_CFG_FEAT_LL_EXT_ADV:
     BLE_HW_WHITELIST_ENABLE: 0
     BLE_LL_SCAN_AUX_SEGMENT_CNT: 8
 
-syscfg.vals.'BLE_ISO_BROADCAST_SOURCE || BLE_ISO_BROADCAST_SINK':
+syscfg.vals.BLE_ISO_BROADCAST_SOURCE:
     BLE_LL_ISO_BROADCASTER: 1
+
+syscfg.vals.BLE_ISO_BROADCAST_SINK:
+    BLE_LL_ISO_BROADCAST_SYNC: 1
 
 syscfg.vals.BLE_LL_ISO_BROADCASTER:
     BLE_LL_CFG_FEAT_LE_ENCRYPTION: 1
-    BLE_LL_STACK_SIZE: 200
+
+# GSK derivation for an encrypted BIG runs AES-CMAC on the LL task
+syscfg.vals.'BLE_LL_ISO_BROADCASTER || BLE_LL_ISO_BROADCAST_SYNC':
+    BLE_LL_STACK_SIZE: 300
 
 syscfg.vals.BLE_LL_ISO_BROADCAST_SYNC:
     BLE_LL_PERIODIC_ADV_SYNC_BIGINFO_REPORTS: 1
+    # LE Audio broadcast sources send AUX_ADV_IND, PA and BIG on 2M
+    BLE_LL_CFG_FEAT_LE_2M_PHY: 1
 
 # Enable vendor event on assert in standalone build to make failed assertions in
 # controller code visible when connected to external host
