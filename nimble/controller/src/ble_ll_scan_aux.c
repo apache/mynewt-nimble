@@ -1147,6 +1147,13 @@ ble_ll_scan_aux_rx_isr_end_on_ext(struct ble_ll_scan_sm *scansm,
         return -1;
     }
 
+    /* AuxPtr present but zero and no AdvA: nothing to filter on and no aux
+     * to receive, ignore
+     */
+    if (!addrd.adva && !aux_ptr) {
+        return -1;
+    }
+
     /* We can filter based on ext PDU alone if both AdvA and TargetA are present
      * or there's no AuxPtr. Otherwise, we need to wait for aux PDU to filter.
      */
