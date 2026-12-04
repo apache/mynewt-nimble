@@ -150,6 +150,7 @@ ble_audio_broadcast_create(const struct ble_broadcast_create_params *params,
 
     memset(broadcast, 0, sizeof(*broadcast));
 
+    memset(broadcast, 0, sizeof(*broadcast));
     broadcast->adv_instance = params->adv_instance;
     broadcast->big_handle = BLE_HCI_ISO_BIG_HANDLE_INVALID;
     broadcast->base = params->base;
