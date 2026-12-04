@@ -959,6 +959,8 @@ ble_ll_scan_sm_start(struct ble_ll_scan_sm *scansm)
     /* Reset scan request backoff parameters to default */
     scansm->upper_limit = 1;
     scansm->backoff_count = 1;
+    scansm->scan_rsp_cons_ok = 0;
+    scansm->scan_rsp_cons_fails = 0;
     scansm->scan_rsp_pending = 0;
 
     /* Forget filtered advertisers from previous scan. */
@@ -1619,6 +1621,14 @@ ble_ll_scan_rx_isr_end(struct os_mbuf *rxpdu, uint8_t crcok)
     }
 
     if (!crcok) {
+        /*
+         * Scan response pending flag was already cleared on rx start so we
+         * need to update backoff here, scan response with CRC error is not
+         * a valid response.
+         */
+        if (rxinfo->flags & BLE_MBUF_HDR_F_SCAN_RSP_RXD) {
+            ble_ll_scan_req_backoff(scansm, 0);
+        }
         goto scan_rx_isr_ignore;
     }
 
