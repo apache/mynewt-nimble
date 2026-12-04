@@ -1295,10 +1295,16 @@ ble_ll_scan_rx_filter(uint8_t own_addr_type, uint8_t scan_filt_policy,
     addrd->targeta_resolved = 0;
 
     BLE_LL_ASSERT((addrd->rpa_index < 0) ||
-                  (ble_ll_addr_subtype(addrd->adva, addrd->adva_type) ==
-                   BLE_LL_ADDR_SUBTYPE_RPA));
+                  (addrd->adva &&
+                   (ble_ll_addr_subtype(addrd->adva, addrd->adva_type) ==
+                    BLE_LL_ADDR_SUBTYPE_RPA)));
 
-    switch (ble_ll_addr_subtype(addrd->adva, addrd->adva_type)) {
+    /* AdvA may not be present (anonymous advertising). There is nothing to
+     * resolve or look up in RL then, so handle it like NRPA and go through
+     * filtering policy directly.
+     */
+    switch (addrd->adva ? ble_ll_addr_subtype(addrd->adva, addrd->adva_type) :
+                          BLE_LL_ADDR_SUBTYPE_NRPA) {
     case BLE_LL_ADDR_SUBTYPE_RPA:
         if (addrd->rpa_index >= 0) {
             addrd->adva_resolved = 1;
@@ -1382,8 +1388,11 @@ ble_ll_scan_rx_filter(uint8_t own_addr_type, uint8_t scan_filt_policy,
 #endif
 
     if (scan_filt_policy & 0x01) {
-        /* Check on WL if required by scan filter policy */
-        if (!ble_ll_whitelist_match(addrd->adv_addr, addrd->adv_addr_type,
+        /* Check on WL if required by scan filter policy. Anonymous advertiser
+         * (no AdvA) cannot be on WL.
+         */
+        if (!addrd->adv_addr ||
+            !ble_ll_whitelist_match(addrd->adv_addr, addrd->adv_addr_type,
                                     resolved)) {
             return -2;
         }

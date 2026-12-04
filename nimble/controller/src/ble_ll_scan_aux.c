@@ -1066,6 +1066,7 @@ ble_ll_scan_aux_ext_parse(uint8_t *rxbuf, struct ble_ll_scan_addr_data *addrd,
         eh_data += BLE_LL_EXT_ADV_ADVA_SIZE;
     } else {
         addrd->adva = NULL;
+        addrd->adva_type = 0;
     }
 
     if (eh_flags & (1 << BLE_LL_EXT_ADV_TARGETA_BIT)) {
@@ -1074,6 +1075,7 @@ ble_ll_scan_aux_ext_parse(uint8_t *rxbuf, struct ble_ll_scan_addr_data *addrd,
         eh_data += BLE_LL_EXT_ADV_TARGETA_SIZE;
     } else {
         addrd->targeta = NULL;
+        addrd->targeta_type = 0;
     }
 
     if (eh_flags & (1 << BLE_LL_EXT_ADV_CTE_INFO_BIT)) {
@@ -1365,6 +1367,7 @@ ble_ll_scan_aux_rx_isr_end(struct os_mbuf *rxpdu, uint8_t crcok)
         addrd.adva_type = aux->adva_type;
     } else {
         addrd.adva = NULL;
+        addrd.adva_type = 0;
     }
 
     if (aux->flags & BLE_LL_SCAN_AUX_F_HAS_TARGETA) {
@@ -1372,6 +1375,7 @@ ble_ll_scan_aux_rx_isr_end(struct os_mbuf *rxpdu, uint8_t crcok)
         addrd.targeta_type = aux->targeta_type;
     } else {
         addrd.targeta = NULL;
+        addrd.targeta_type = 0;
     }
 
 #if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_PRIVACY)
