@@ -458,6 +458,16 @@ syscfg.defs:
         value: 0
         restrictions:
             - BLE_LL_HCI_VS if 1
+    BLE_LL_HCI_VS_SET_BIG_PADV_OFFSET:
+        description: >
+            Enables HCI command to set offset between BIG event and event of
+            periodic advertising attached to this BIG, see
+            BLE_LL_ISO_BIG_PADV_OFFSET. New offset is used for BIGs created
+            after the command.
+        value: 0
+        restrictions:
+            - BLE_LL_HCI_VS if 1
+            - BLE_LL_ISO_BROADCASTER if 1
             - BLE_LL_CFG_FEAT_LL_EXT_ADV if 1
             - BLE_LL_ROLE_OBSERVER if 1
 

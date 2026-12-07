@@ -171,6 +171,8 @@ static uint8_t bis_pool_free = BIS_POOL_SIZE;
 static struct ble_ll_iso_big *big_pending;
 static struct ble_ll_iso_big *big_active;
 
+static int32_t big_padv_offset = MYNEWT_VAL(BLE_LL_ISO_BIG_PADV_OFFSET);
+
 static void
 big_sched_set(struct ble_ll_iso_big *big)
 {
@@ -1127,9 +1129,9 @@ ble_ll_iso_big_create(uint8_t big_handle, uint8_t adv_handle, uint8_t num_bis,
         big_event_fixed = 0;
     } else {
         /* Place 1st BIG event relative to periodic advertising event as set by
-         * BLE_LL_ISO_BIG_PADV_OFFSET. Make sure it's in the future.
+         * big_padv_offset. Make sure it's in the future.
          */
-        padv_offset = MYNEWT_VAL(BLE_LL_ISO_BIG_PADV_OFFSET);
+        padv_offset = big_padv_offset;
         if (padv_offset < 0) {
             big_start_time = padv_start_time + ble_ll_tmr_u2t_up(-padv_offset);
         } else {
@@ -1506,6 +1508,14 @@ ble_ll_iso_big_init(void)
 
     big_pool_free = ARRAY_SIZE(big_pool);
     bis_pool_free = ARRAY_SIZE(bis_pool);
+
+    big_padv_offset = MYNEWT_VAL(BLE_LL_ISO_BIG_PADV_OFFSET);
+}
+
+void
+ble_ll_iso_big_padv_offset_set(int32_t offset_us)
+{
+    big_padv_offset = offset_us;
 }
 
 void
