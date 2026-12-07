@@ -934,6 +934,8 @@ ble_ll_iso_big_create(uint8_t big_handle, uint8_t adv_handle, uint8_t num_bis,
     struct ble_ll_iso_big *big = NULL;
     struct ble_ll_iso_bis *bis;
     struct ble_ll_adv_sm *advsm;
+    uint32_t padv_offset_ticks;
+    int32_t padv_offset;
     uint32_t seed_aa;
     uint8_t gc;
     uint8_t idx;
@@ -1124,12 +1126,19 @@ ble_ll_iso_big_create(uint8_t big_handle, uint8_t adv_handle, uint8_t num_bis,
         big_start_time = ble_ll_tmr_get();
         big_event_fixed = 0;
     } else {
-        /* Set 1st BIG event directly before periodic advertising event, this
-         * way it will not overlap it even if periodic advertising data changes.
-         * Make sure it's in the future.
+        /* Place 1st BIG event relative to periodic advertising event as set by
+         * BLE_LL_ISO_BIG_PADV_OFFSET. Make sure it's in the future.
          */
-        big_start_time = padv_start_time - g_ble_ll_sched_offset_ticks -
-                         sync_delay_ticks - 1;
+        padv_offset = MYNEWT_VAL(BLE_LL_ISO_BIG_PADV_OFFSET);
+        if (padv_offset < 0) {
+            big_start_time = padv_start_time + ble_ll_tmr_u2t_up(-padv_offset);
+        } else {
+            /* BIG item has to end before periodic advertising item starts */
+            padv_offset_ticks = MAX(ble_ll_tmr_u2t_up(padv_offset),
+                                    g_ble_ll_sched_offset_ticks + 1);
+            big_start_time = padv_start_time - sync_delay_ticks -
+                             padv_offset_ticks;
+        }
         big_event_fixed = 1;
     }
 
