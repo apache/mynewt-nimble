@@ -608,6 +608,17 @@ syscfg.defs:
         value: 0
         experimental: 1
 
+    BLE_LL_ISO_BIG_PADV_OFFSET:
+        description: >
+            Offset (in microseconds) between BIG event and event of periodic
+            advertising attached to this BIG. Positive value places periodic
+            advertising event after BIG event, offset is counted from end of
+            BIG event to start of periodic advertising event. Negative value
+            places periodic advertising event before BIG event, offset is
+            counted from start of periodic advertising event to start of BIG
+            event, so periodic advertising data has to fit in it.
+        value: 200
+
     BLE_LL_CHANNEL_SOUNDING:
         description: >
             Enable support for Channel Sounding feature.
