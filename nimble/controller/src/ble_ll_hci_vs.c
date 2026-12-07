@@ -31,6 +31,7 @@
 #include "ble_ll_conn_priv.h"
 #include "ble_ll_priv.h"
 #include "controller/ble_ll_resolv.h"
+#include "controller/ble_ll_iso_big.h"
 
 #if MYNEWT_VAL(BLE_LL_HCI_VS)
 
@@ -392,6 +393,26 @@ ble_ll_hci_vs_set_scan_cfg(uint16_t ocf, const uint8_t *cmdbuf, uint8_t cmdlen,
 }
 #endif
 
+#if MYNEWT_VAL(BLE_LL_HCI_VS_SET_BIG_PADV_OFFSET)
+static int
+ble_ll_hci_vs_set_big_padv_offset(uint16_t ocf, const uint8_t *cmdbuf,
+                                  uint8_t cmdlen, uint8_t *rspbuf,
+                                  uint8_t *rsplen)
+{
+    const struct ble_hci_vs_set_big_padv_offset_cp *cmd = (const void *)cmdbuf;
+
+    if (cmdlen != sizeof(*cmd)) {
+        return BLE_ERR_INV_HCI_CMD_PARMS;
+    }
+
+    ble_ll_iso_big_padv_offset_set((int16_t)le16toh(cmd->offset));
+
+    *rsplen = 0;
+
+    return 0;
+}
+#endif
+
 static struct ble_ll_hci_vs_cmd g_ble_ll_hci_vs_cmds[] = {
     BLE_LL_HCI_VS_CMD(BLE_HCI_OCF_VS_RD_STATIC_ADDR,
                       ble_ll_hci_vs_rd_static_addr),
@@ -421,6 +442,9 @@ static struct ble_ll_hci_vs_cmd g_ble_ll_hci_vs_cmds[] = {
 #if MYNEWT_VAL(BLE_LL_HCI_VS_LOCAL_IRK)
     BLE_LL_HCI_VS_CMD(BLE_HCI_OCF_VS_SET_LOCAL_IRK,
                       ble_ll_hci_vs_set_local_irk),
+#endif
+#if MYNEWT_VAL(BLE_LL_HCI_VS_SET_BIG_PADV_OFFSET)
+    BLE_LL_HCI_VS_CMD(BLE_HCI_OCF_VS_SET_BIG_PADV_OFFSET, ble_ll_hci_vs_set_big_padv_offset),
 #endif
 #if MYNEWT_VAL(BLE_LL_HCI_VS_SET_SCAN_CFG)
     BLE_LL_HCI_VS_CMD(BLE_HCI_OCF_VS_SET_SCAN_CFG,

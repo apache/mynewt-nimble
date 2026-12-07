@@ -42,6 +42,8 @@ int ble_ll_iso_big_hci_create_test(const uint8_t *cmdbuf, uint8_t len);
 int ble_ll_iso_big_hci_terminate(const uint8_t *cmdbuf, uint8_t len);
 void ble_ll_iso_big_hci_evt_complete(void);
 
+void ble_ll_iso_big_padv_offset_set(int32_t offset_us);
+
 void ble_ll_iso_big_init(void);
 void ble_ll_iso_big_reset(void);
 
