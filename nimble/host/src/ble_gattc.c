@@ -2338,7 +2338,7 @@ ble_gattc_disc_all_chrs_rx_complete(struct ble_gattc_proc *proc, int status)
     /* We can stop discovery if there are less than 2 attributes left since
      * complete characteristic requires at least 2 handles.
      */
-    if (proc->disc_all_chrs.prev_handle + 1 >= proc->disc_all_chrs.end_handle - 1) {
+    if (proc->disc_all_chrs.prev_handle + 1 >= proc->disc_all_chrs.end_handle) {
         /* Characteristic discovery complete. */
         ble_gattc_disc_all_chrs_cb(proc, BLE_HS_EDONE, 0, NULL);
         return BLE_HS_EDONE;
