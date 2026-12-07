@@ -1916,12 +1916,15 @@ set_val(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
         return BTP_STATUS_FAILED;
     }
 
-    ble_att_svr_write_local(handle, om);
-
-    rc = ble_gatts_read_cccd(myconn_handle, handle, &cccd_value);
-
+    rc = ble_att_svr_write_local(handle, om);
     if (rc != 0) {
         return BTP_STATUS_FAILED;
+    }
+
+    rc = ble_gatts_read_cccd(myconn_handle, handle, &cccd_value);
+    if (rc != 0) {
+        /* Value set, but nothing to notify or indicate */
+        return BTP_STATUS_SUCCESS;
     }
 
     /* Indications take precedence over notifications if both are enabled */
