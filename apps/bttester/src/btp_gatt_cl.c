@@ -889,7 +889,7 @@ read_uuid_cb(uint16_t conn_handle,
         goto free;
     }
 
-    chr->handle = htobe16(attr->handle);
+    chr->handle = htole16(attr->handle);
     memcpy(chr->data, attr->om->om_data, attr->om->om_len);
 
 free:
