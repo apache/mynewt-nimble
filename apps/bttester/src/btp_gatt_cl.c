@@ -393,8 +393,11 @@ find_included_cb(uint16_t conn_handle,
         goto free;
     }
 
-    included->included_handle = htole16(service_handle + 1 +
-                                                rp->services_count);
+    /* The host doesn't give the Include declaration handle. Assume the
+     * declarations follow the service declaration in order, so the index
+     * is the count found so far (rp->services_count is set only at the end).
+     */
+    included->included_handle = htole16(service_handle + 1 + gatt_buf.cnt);
     included->service.start_handle = htole16(gatt_svc->start_handle);
     included->service.end_handle = htole16(gatt_svc->end_handle);
     included->service.uuid_length = uuid_length;
