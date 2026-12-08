@@ -131,7 +131,7 @@ static struct seg_rx {
 } seg_rx[CONFIG_BT_MESH_RX_SEG_MSG_COUNT];
 
 
-char _k_mem_slab_buffer_[OS_ALIGN((BT_MESH_APP_SEG_SDU_MAX)*(CONFIG_BT_MESH_SEG_BUFS), OS_ALIGNMENT)];
+char _k_mem_slab_buffer_[OS_MEMPOOL_BYTES(CONFIG_BT_MESH_SEG_BUFS, BT_MESH_APP_SEG_SDU_MAX)];
 
 struct k_mem_slab segs = {
 	.num_blocks = CONFIG_BT_MESH_SEG_BUFS,
