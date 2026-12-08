@@ -32,6 +32,7 @@
 #include <string.h>
 #include "syscfg/syscfg.h"
 #if MYNEWT_VAL(OS_SYSVIEW)
+#include <stdlib.h>
 #include "sysview/vendor/SEGGER_SYSVIEW.h"
 #endif
 #include "os/os.h"
@@ -68,9 +69,14 @@ static inline uint32_t
 os_trace_module_register(os_trace_module_t *m, const char *name,
                          uint32_t num_events, void (* send_desc_func)(void))
 {
-    char *desc = "M=???";
+    size_t desc_size = strlen(name) + 3;
+    char *desc;
 
-    asprintf(&desc, "M=%s", name);
+    /* Not asprintf(), it is not visible in strict ISO C mode */
+    desc = malloc(desc_size);
+    if (desc != NULL) {
+        snprintf(desc, desc_size, "M=%s", name);
+    }
 
     memset(m, 0, sizeof(*m));
     m->sModule = desc;
