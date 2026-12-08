@@ -186,6 +186,9 @@ cmd_handler(struct os_event *ev)
                               cmd->hdr.index, status);
     }
 
+    (void)memset(cmd->data, 0, sizeof(cmd->data));
+    (void)memset(cmd->rsp, 0, sizeof(cmd->rsp));
+
     os_eventq_put(&avail_queue, ev);
 }
 
