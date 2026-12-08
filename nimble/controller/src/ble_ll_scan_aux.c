@@ -1541,6 +1541,11 @@ ble_ll_scan_aux_sync_check(struct os_mbuf *rxpdu,
         return;
     }
 
+    /* Ignore anonymous advertiser, there is no address to sync to */
+    if (!addrd->adv_addr) {
+        return;
+    }
+
     if (eh_flags & (1 << BLE_LL_EXT_ADV_ADVA_BIT)) {
         eh_data += BLE_LL_EXT_ADV_ADVA_SIZE;
     }
