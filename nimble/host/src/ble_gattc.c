@@ -204,6 +204,7 @@ struct ble_gattc_proc {
 
         struct {
             struct ble_gatt_attr attr;
+            uint16_t start;
             uint16_t length;
             ble_gatt_attr_fn *cb;
             void *cb_arg;
@@ -3818,6 +3819,15 @@ ble_gattc_write_long_cb(struct ble_gattc_proc *proc, int status,
     return rc;
 }
 
+/**
+ * Returns the attribute offset after the last octet of the value to write.
+ */
+static int
+ble_gattc_write_long_end(const struct ble_gattc_proc *proc)
+{
+    return proc->write_long.start + OS_MBUF_PKTLEN(proc->write_long.attr.om);
+}
+
 static void
 ble_gattc_write_long_tmo(struct ble_gattc_proc *proc)
 {
@@ -3850,9 +3860,8 @@ ble_gattc_write_long_tx(struct ble_gattc_proc *proc)
         goto done;
     }
 
-    write_len = min(max_sz,
-                    OS_MBUF_PKTLEN(proc->write_long.attr.om) -
-                        proc->write_long.attr.offset);
+    write_len = min(max_sz, ble_gattc_write_long_end(proc) -
+                                proc->write_long.attr.offset);
 
     if (write_len <= 0) {
         rc = ble_att_clt_tx_exec_write(proc->conn_handle, proc->cid,
@@ -3868,7 +3877,8 @@ ble_gattc_write_long_tx(struct ble_gattc_proc *proc)
     }
 
     rc = os_mbuf_appendfrom(om, proc->write_long.attr.om,
-                            proc->write_long.attr.offset,
+                            proc->write_long.attr.offset -
+                                proc->write_long.start,
                             proc->write_long.length);
     if (rc != 0) {
         rc = BLE_HS_ENOMEM;
@@ -3917,9 +3927,8 @@ ble_gattc_write_long_err(struct ble_gattc_proc *proc, int status,
     /* If we have successfully queued any data, and the failure occurred before
      * we could send the execute write command, then erase all queued data.
      */
-    if (proc->write_long.attr.offset > 0 &&
-        proc->write_long.attr.offset <
-        OS_MBUF_PKTLEN(proc->write_long.attr.om)) {
+    if (proc->write_long.attr.offset > proc->write_long.start &&
+        proc->write_long.attr.offset < ble_gattc_write_long_end(proc)) {
 
         ble_att_clt_tx_exec_write(proc->conn_handle, proc->cid,
                                   BLE_ATT_EXEC_WRITE_F_CANCEL);
@@ -3953,8 +3962,7 @@ ble_gattc_write_long_rx_prep(struct ble_gattc_proc *proc,
     }
 
     /* Verify the response. */
-    if (proc->write_long.attr.offset >=
-        OS_MBUF_PKTLEN(proc->write_long.attr.om)) {
+    if (proc->write_long.attr.offset >= ble_gattc_write_long_end(proc)) {
 
         /* Expecting a prepare write response, not an execute write
          * response.
@@ -3970,8 +3978,7 @@ ble_gattc_write_long_rx_prep(struct ble_gattc_proc *proc,
         rc = BLE_HS_EBADDATA;
         goto err;
     }
-    if (offset + OS_MBUF_PKTLEN(om) >
-        OS_MBUF_PKTLEN(proc->write_long.attr.om)) {
+    if (offset + OS_MBUF_PKTLEN(om) > ble_gattc_write_long_end(proc)) {
 
         rc = BLE_HS_EBADDATA;
         goto err;
@@ -3980,8 +3987,8 @@ ble_gattc_write_long_rx_prep(struct ble_gattc_proc *proc,
         rc = BLE_HS_EBADDATA;
         goto err;
     }
-    if (os_mbuf_cmpm(om, 0,
-                     proc->write_long.attr.om, offset,
+    if (os_mbuf_cmpm(om, 0, proc->write_long.attr.om,
+                     offset - proc->write_long.start,
                      proc->write_long.length) != 0) {
 
         rc = BLE_HS_EBADDATA;
@@ -4016,9 +4023,7 @@ ble_gattc_write_long_rx_exec(struct ble_gattc_proc *proc, int status)
 {
     ble_gattc_dbg_assert_proc_not_inserted(proc);
 
-    if (proc->write_long.attr.offset <
-        OS_MBUF_PKTLEN(proc->write_long.attr.om)) {
-
+    if (proc->write_long.attr.offset < ble_gattc_write_long_end(proc)) {
         /* Expecting an execute write response, not a prepare write
          * response.
          */
@@ -4054,6 +4059,7 @@ ble_gattc_write_long(uint16_t conn_handle, uint16_t attr_handle,
     proc->write_long.attr.handle = attr_handle;
     proc->write_long.attr.offset = offset;
     proc->write_long.attr.om = txom;
+    proc->write_long.start = offset;
     proc->write_long.cb = cb;
     proc->write_long.cb_arg = cb_arg;
 
