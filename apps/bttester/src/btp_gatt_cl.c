@@ -1173,7 +1173,7 @@ write_long(const void *cmd, uint16_t cmd_len,
 {
     const struct btp_gattc_write_long_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
-    struct os_mbuf *om = NULL;
+    struct os_mbuf *om;
     int rc = 0;
 
     SYS_LOG_DBG("");
@@ -1194,6 +1194,7 @@ write_long(const void *cmd, uint16_t cmd_len,
         goto fail;
     }
 
+    /* The host consumes the mbuf regardless of the outcome */
     rc = ble_gattc_write_long(conn.conn_handle,
                               le16toh(cp->handle),
                               le16toh(cp->offset),
@@ -1205,7 +1206,6 @@ write_long(const void *cmd, uint16_t cmd_len,
 
 fail:
     SYS_LOG_ERR("Failed to send Write Long request, rc=%d", rc);
-    os_mbuf_free_chain(om);
     return BTP_STATUS_FAILED;
 }
 
@@ -1261,7 +1261,7 @@ reliable_write(const void *cmd, uint16_t cmd_len,
     const struct btp_gattc_reliable_write_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
     struct ble_gatt_attr attr;
-    struct os_mbuf *om = NULL;
+    struct os_mbuf *om;
     int rc;
 
     SYS_LOG_DBG("");
@@ -1283,17 +1283,13 @@ reliable_write(const void *cmd, uint16_t cmd_len,
     attr.offset = le16toh(cp->offset);
     attr.om = om;
 
+    /* The host consumes the mbuf regardless of the outcome */
     if (ble_gattc_write_reliable(conn.conn_handle, &attr, 1,
                                  reliable_write_cb, NULL)) {
-        goto fail;
+        return BTP_STATUS_FAILED;
     }
 
     return BTP_STATUS_SUCCESS;
-
-fail:
-    os_mbuf_free_chain(om);
-
-    return BTP_STATUS_FAILED;
 }
 
 static int
