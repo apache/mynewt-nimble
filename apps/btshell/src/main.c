@@ -19,6 +19,7 @@
 
 #include <assert.h>
 #include <string.h>
+#include <strings.h>
 #include <stdio.h>
 #include <errno.h>
 #include "os/mynewt.h"
