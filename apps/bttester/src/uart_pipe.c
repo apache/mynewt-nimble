@@ -32,8 +32,8 @@ static bttester_pipe_recv_cb app_cb;
 static size_t recv_off;
 
 struct uart_pipe_ring {
-    uint8_t head;
-    uint8_t tail;
+    uint16_t head;
+    uint16_t tail;
     uint16_t size;
     uint8_t *buf;
 };
