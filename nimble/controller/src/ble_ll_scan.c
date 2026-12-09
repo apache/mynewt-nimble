@@ -1290,46 +1290,54 @@ ble_ll_scan_rx_filter(uint8_t own_addr_type, uint8_t scan_filt_policy,
     addrd->adv_addr = addrd->adva;
     addrd->adv_addr_type = addrd->adva_type;
 
+    /* Anonymous advertising, there is no advertiser to send request to */
+    if (!addrd->adva) {
+        scan_req_allowed = false;
+    }
+
 #if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_PRIVACY)
     addrd->adva_resolved = 0;
     addrd->targeta_resolved = 0;
 
-    BLE_LL_ASSERT((addrd->rpa_index < 0) ||
-                  (ble_ll_addr_subtype(addrd->adva, addrd->adva_type) ==
-                   BLE_LL_ADDR_SUBTYPE_RPA));
+    if (addrd->adva) {
+        BLE_LL_ASSERT((addrd->rpa_index < 0) ||
+                      (ble_ll_addr_subtype(addrd->adva, addrd->adva_type) ==
+                       BLE_LL_ADDR_SUBTYPE_RPA));
 
-    switch (ble_ll_addr_subtype(addrd->adva, addrd->adva_type)) {
-    case BLE_LL_ADDR_SUBTYPE_RPA:
-        if (addrd->rpa_index >= 0) {
-            addrd->adva_resolved = 1;
+        switch (ble_ll_addr_subtype(addrd->adva, addrd->adva_type)) {
+        case BLE_LL_ADDR_SUBTYPE_RPA:
+            if (addrd->rpa_index >= 0) {
+                addrd->adva_resolved = 1;
 
-            /* Use resolved identity address as advertiser address */
-            rl = &g_ble_ll_resolv_list[addrd->rpa_index];
-            addrd->adv_addr = rl->rl_identity_addr;
-            addrd->adv_addr_type = rl->rl_addr_type;
+                /* Use resolved identity address as advertiser address */
+                rl = &g_ble_ll_resolv_list[addrd->rpa_index];
+                addrd->adv_addr = rl->rl_identity_addr;
+                addrd->adv_addr_type = rl->rl_addr_type;
+                break;
+            }
+
+            /* fall-through */
+        case BLE_LL_ADDR_SUBTYPE_IDENTITY:
+            /* If AdvA is an identity address, we need to check if that device
+             * was added to RL in order to use proper privacy mode.
+             */
+            rl = ble_ll_resolv_list_find(addrd->adva, addrd->adva_type);
+            if (!rl) {
+                break;
+            }
+
+            /* Ignore device if using network privacy mode and it has IRK */
+            if ((rl->rl_priv_mode == BLE_HCI_PRIVACY_NETWORK) &&
+                rl->rl_has_peer) {
+                return -1;
+            }
+
+            addrd->rpa_index = ble_ll_resolv_get_idx(rl);
+            break;
+        default:
+            /* NRPA goes through filtering policy directly */
             break;
         }
-
-        /* fall-through */
-    case BLE_LL_ADDR_SUBTYPE_IDENTITY:
-        /* If AdvA is an identity address, we need to check if that device was
-         * added to RL in order to use proper privacy mode.
-         */
-        rl = ble_ll_resolv_list_find(addrd->adva, addrd->adva_type);
-        if (!rl) {
-            break;
-        }
-
-        /* Ignore device if using network privacy mode and it has IRK */
-        if ((rl->rl_priv_mode == BLE_HCI_PRIVACY_NETWORK) && rl->rl_has_peer) {
-            return -1;
-        }
-
-        addrd->rpa_index = ble_ll_resolv_get_idx(rl);
-        break;
-    default:
-        /* NRPA goes through filtering policy directly */
-        break;
     }
 
     if (addrd->targeta) {
@@ -1383,7 +1391,8 @@ ble_ll_scan_rx_filter(uint8_t own_addr_type, uint8_t scan_filt_policy,
 
     if (scan_filt_policy & 0x01) {
         /* Check on WL if required by scan filter policy */
-        if (!ble_ll_whitelist_match(addrd->adv_addr, addrd->adv_addr_type,
+        if (!addrd->adv_addr ||
+            !ble_ll_whitelist_match(addrd->adv_addr, addrd->adv_addr_type,
                                     resolved)) {
             return -2;
         }
@@ -1412,7 +1421,8 @@ ble_ll_scan_rx_check_init(struct ble_ll_scan_addr_data *addrd)
         return -1;
     }
 #endif
-    if ((addrd->adv_addr_type != (connsm->peer_addr_type & 0x01)) ||
+    if (!addrd->adv_addr ||
+        (addrd->adv_addr_type != (connsm->peer_addr_type & 0x01)) ||
         memcmp(addrd->adv_addr, connsm->peer_addr, 6) != 0) {
         return -1;
     }
