@@ -559,11 +559,6 @@ syscfg.defs:
             Maximum number of concurrent broadcast isochronous streams per group.
         value: 2
         experimental: 1
-    BLE_LL_ISO_BROADCAST_SYNC_MAX_BN:
-        description: >
-            Maximum number of bursts that can be received per broadcast isochronous stream event.
-        value: 2
-        experimental: 1
     BLE_LL_ISO_HCI_FEEDBACK_INTERVAL_MS:
         description: >
             Enables ISO synchronization feedback using vendor-specific HCI event.
