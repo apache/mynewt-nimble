@@ -1605,11 +1605,11 @@ ble_hs_test_util_gatt_write_no_rsp_flat(uint16_t conn_handle, uint16_t attr_hand
 
 int
 ble_hs_test_util_gatt_write_long_flat(uint16_t conn_handle, uint16_t attr_handle,
-                                      const void *data, uint16_t data_len,
-                                      ble_gatt_attr_fn *cb, void *cb_arg)
+                                      uint16_t offset, const void *data,
+                                      uint16_t data_len, ble_gatt_attr_fn *cb,
+                                      void *cb_arg)
 {
     struct os_mbuf *om;
-    uint16_t offset = 0;
     int rc;
 
     om = ble_hs_test_util_om_from_flat(data, data_len);

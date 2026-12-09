@@ -484,7 +484,7 @@ TEST_CASE_SELF(ble_gatt_conn_test_disconnect)
     write_long_arg.exp_conn_handle = 3;
     conn->client_att_busy = false;
     rc = ble_hs_test_util_gatt_write_long_flat(
-        3, BLE_GATT_BREAK_TEST_WRITE_ATTR_HANDLE,
+        3, BLE_GATT_BREAK_TEST_WRITE_ATTR_HANDLE, 0,
         ble_gatt_conn_test_write_value, sizeof ble_gatt_conn_test_write_value,
         ble_gatt_conn_test_write_long_cb, &write_long_arg);
     TEST_ASSERT_FATAL(rc == 0);
@@ -724,7 +724,7 @@ TEST_CASE_SELF(ble_gatt_conn_test_timeout)
     /*** Write long. */
     ble_hs_test_util_create_conn(1, peer_addr, NULL, NULL);
     rc = ble_hs_test_util_gatt_write_long_flat(
-        1, BLE_GATT_BREAK_TEST_WRITE_ATTR_HANDLE,
+        1, BLE_GATT_BREAK_TEST_WRITE_ATTR_HANDLE, 0,
         ble_gatt_conn_test_write_value, sizeof ble_gatt_conn_test_write_value,
         ble_gatt_conn_test_write_long_cb, &write_long_arg);
     TEST_ASSERT_FATAL(rc == 0);
