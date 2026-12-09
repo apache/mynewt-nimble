@@ -64,3 +64,9 @@ jobs:
           pr-number: ${{ steps.check.outputs.pr-numbers }}
           sync-labels: true
           configuration-path: .github/labeler_cfg.yml
+
+      - name: Assign labels based on size
+        if: ${{ !cancelled() && steps.check.outputs.pr-numbers != '' }}
+        uses: apache/mynewt-core/.github/actions/pr-size-labeler@master
+        with:
+          pr-number: ${{ steps.check.outputs.pr-numbers }}

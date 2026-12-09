@@ -28,8 +28,8 @@ is done through GitHub API using gh tool.
   base branch changed since merge base, and removed otherwise.
 - 'workflows-update' label is set on pull requests modifying .github
   (compared to merge base), and removed otherwise.
-- Pull requests are reported for path based labeling, which is done by
-  actions/labeler in the workflow.
+- Pull requests are reported for path and size based labeling, which is
+  done by actions/labeler and pr-size-labeler action in the workflow.
 
 Workflows labels are informative only, workflow runs of contributors
 without write access need approval anyway.
@@ -38,7 +38,7 @@ Pull requests without activity for MAX_AGE_DAYS are skipped, also
 when marked with 'stale' label (set by stale workflow) until new commit
 is pushed.
 
-Workflows and path labels are updated only for pull requests changed
+Workflows, path and size labels are updated only for pull requests changed
 since previous successful run, unless .github of their base branch
 changed too. Merge base and labels can't change otherwise.
 """
