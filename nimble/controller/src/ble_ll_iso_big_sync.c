@@ -536,13 +536,13 @@ biginfo_func(struct ble_ll_sync_sm *syncsm, uint8_t sca, uint32_t sync_ticks,
     }
 
     big->bn = (u32 >> 5) & 0x07;
-    if (big->bn > big->mse) {
-        status = BLE_ERR_INV_HCI_CMD_PARMS;
+    if (big->bn == 0) {
+        status = BLE_ERR_UNSUPPORTED;
         goto fail;
     }
 
-    if (big->bn > MYNEWT_VAL(BLE_LL_ISO_BROADCAST_SYNC_MAX_BN)) {
-        status = BLE_ERR_UNSUPPORTED;
+    if (big->bn > big->mse) {
+        status = BLE_ERR_INV_HCI_CMD_PARMS;
         goto fail;
     }
 
