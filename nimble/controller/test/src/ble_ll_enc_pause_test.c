@@ -291,6 +291,56 @@ TEST_CASE_SELF(test_ll_enc_pause_central_key_refresh)
     ble_ll_conn_end(connsm, BLE_ERR_CONN_TERM_LOCAL);
 }
 
+/*
+ * Key refresh, peer sends another PDU right after LL_PAUSE_ENC_RSP, before
+ * our LL_PAUSE_ENC_RSP is transmitted. No PDU is expected at this point so
+ * connection shall be terminated. In particular LL_REJECT_IND_EXT shall not
+ * end encryption procedure while our LL_PAUSE_ENC_RSP is still queued, as it
+ * would schedule encryption restart without procedure in progress.
+ */
+static void
+test_central_pdu_after_pause_enc_rsp(const uint8_t *pyld, uint8_t len)
+{
+    struct ble_ll_conn_sm *connsm;
+    uint16_t handle;
+
+    connsm = test_conn_create(BLE_LL_CONN_ROLE_CENTRAL, CONN_ENC_S_ENCRYPTED);
+    handle = connsm->conn_handle;
+
+    ble_ll_ctrl_proc_start(connsm, BLE_LL_CTRL_PROC_ENCRYPT);
+    TEST_ASSERT_FATAL(test_tx(connsm) == BLE_LL_CTRL_PAUSE_ENC_REQ);
+
+    test_rx_ctrl_air(connsm, BLE_LL_CTRL_PAUSE_ENC_RSP);
+    TEST_ASSERT_FATAL(test_txq_peek(connsm) == BLE_LL_CTRL_PAUSE_ENC_RSP);
+
+    test_rx_air(connsm, BLE_LL_LLID_CTRL, pyld, len);
+
+    TEST_ASSERT(ble_ll_conn_find_by_handle(handle) == NULL,
+                "connection not terminated, cur_ctrl_proc %d enc_state %d",
+                connsm->cur_ctrl_proc, connsm->enc_data.enc_state);
+
+    if (ble_ll_conn_find_by_handle(handle)) {
+        test_tx(connsm);
+        test_conn_event_end(connsm);
+        ble_ll_conn_end(connsm, BLE_ERR_CONN_TERM_LOCAL);
+    }
+}
+
+TEST_CASE_SELF(test_ll_enc_pause_central_dup_rsp)
+{
+    const uint8_t pdu[] = { BLE_LL_CTRL_PAUSE_ENC_RSP };
+
+    test_central_pdu_after_pause_enc_rsp(pdu, sizeof(pdu));
+}
+
+TEST_CASE_SELF(test_ll_enc_pause_central_reject_after_rsp)
+{
+    const uint8_t pdu[] = { BLE_LL_CTRL_REJECT_IND_EXT, BLE_LL_CTRL_ENC_REQ,
+                            BLE_ERR_PINKEY_MISSING };
+
+    test_central_pdu_after_pause_enc_rsp(pdu, sizeof(pdu));
+}
+
 /* Peripheral rejects unsolicited LL_PAUSE_ENC_RSP (already the case) */
 TEST_CASE_SELF(test_ll_enc_pause_periph_unsolicited_rsp)
 {
@@ -310,6 +360,8 @@ TEST_SUITE(ble_ll_enc_pause_test_suite)
 {
     test_ll_enc_pause_central_key_refresh();
     test_ll_enc_pause_periph_unsolicited_rsp();
+    test_ll_enc_pause_central_dup_rsp();
+    test_ll_enc_pause_central_reject_after_rsp();
     test_ll_enc_pause_central_rsp_during_enc_start();
     test_ll_enc_pause_central_unsolicited_rsp_unencrypted();
     test_ll_enc_pause_central_unsolicited_rsp_encrypted();
