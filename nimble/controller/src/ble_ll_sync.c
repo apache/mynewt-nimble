@@ -1189,19 +1189,14 @@ ble_ll_sync_check_acad(struct ble_ll_sync_sm *sm,
                 return false;
             }
 
-            /* Channels Mask (37 bits)
-             * TODO should we check this?
-             */
-            sm->chan_map_new[0] = chmu->map[0];
-            sm->chan_map_new[1] = chmu->map[1];
-            sm->chan_map_new[2] = chmu->map[2];
-            sm->chan_map_new[3] = chmu->map[3];
-            sm->chan_map_new[4] = chmu->map[4] & 0x1f;
-
-            /* drop if channel map is invalid */
-            if (ble_ll_utils_chan_map_used_get(sm->chan_map_new) == 0) {
+            /* Channels Mask (37 bits), drop if less than 2 channels are used */
+            if (ble_ll_utils_chan_map_used_get(chmu->map) < 2) {
                 return false;
             }
+
+            memcpy(sm->chan_map_new, chmu->map, BLE_LL_CHAN_MAP_LEN);
+            /* The bits in positions 37, 38 and 39 are reserved for future use */
+            sm->chan_map_new[4] &= 0x1f;
 
             sm->chan_map_new_instant = le16toh(chmu->instant);
             sm->flags |= BLE_LL_SYNC_SM_FLAG_NEW_CHANMAP;
