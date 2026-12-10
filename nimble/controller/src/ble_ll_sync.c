@@ -1342,18 +1342,20 @@ ble_ll_sync_rx_pkt_in(struct os_mbuf *rxpdu, struct ble_mbuf_hdr *hdr)
                       !(sm->flags & BLE_LL_SYNC_SM_FLAG_DISABLED) &&
                       !is_duplicate;
 
+    /* check ACAD, needs to be done before rxpdu is adjusted for ADV data and
+     * before chain is scheduled, as event is ended if ACAD is invalid
+     */
+    if (acad && !ble_ll_sync_check_acad(sm, acad, acad_len, &biginfo, &biginfo_len)) {
+        /* we got bad packet (bad ACAD data), end event */
+        goto end_event;
+    }
+
     /* no need to schedule for chain if reporting is disabled */
     if (reports_enabled) {
         /* if aux is present, we need to schedule ASAP */
         if (aux && (ble_ll_sync_schedule_chain(sm, hdr, aux) == 0)) {
             aux_scheduled = true;
         }
-    }
-
-    /* check ACAD, needs to be done before rxpdu is adjusted for ADV data  */
-    if (acad && !ble_ll_sync_check_acad(sm, acad, acad_len, &biginfo, &biginfo_len)) {
-        /* we got bad packet (bad ACAD data), end event */
-        goto end_event;
     }
 
     /* we need to establish link even if reporting was disabled */
