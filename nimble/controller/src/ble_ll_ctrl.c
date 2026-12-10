@@ -1823,6 +1823,10 @@ ble_ll_ctrl_rx_pause_enc_rsp(struct ble_ll_conn_sm *connsm)
             connsm->flags.encrypt_paused && connsm->flags.encrypted &&
             (connsm->enc_data.enc_state == CONN_ENC_S_ENC_RSP_WAIT)) {
             rc = BLE_LL_CTRL_PAUSE_ENC_RSP;
+            /* From now on no other PDU is expected until encryption is
+             * restarted, so let RX filter terminate connection on any.
+             */
+            connsm->enc_data.enc_state = CONN_ENC_S_PAUSED;
         } else {
             rc = BLE_LL_CTRL_UNKNOWN_RSP;
         }
