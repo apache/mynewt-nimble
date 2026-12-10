@@ -1815,7 +1815,18 @@ ble_ll_ctrl_rx_pause_enc_rsp(struct ble_ll_conn_sm *connsm)
     switch (connsm->conn_role) {
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
     case BLE_LL_CONN_ROLE_CENTRAL:
-        rc = BLE_LL_CTRL_PAUSE_ENC_RSP;
+        /* Valid only as response to LL_PAUSE_ENC_REQ we sent, i.e. during
+         * key refresh, while link is still encrypted. Otherwise our response
+         * would turn encryption off and schedule an encryption restart
+         * without encryption procedure in progress.
+         */
+        if ((connsm->cur_ctrl_proc == BLE_LL_CTRL_PROC_ENCRYPT) &&
+            connsm->flags.encrypt_paused && connsm->flags.encrypted &&
+            (connsm->enc_data.enc_state == CONN_ENC_S_ENC_RSP_WAIT)) {
+            rc = BLE_LL_CTRL_PAUSE_ENC_RSP;
+        } else {
+            rc = BLE_LL_CTRL_UNKNOWN_RSP;
+        }
         break;
 #endif
 #if MYNEWT_VAL(BLE_LL_ROLE_PERIPHERAL)
