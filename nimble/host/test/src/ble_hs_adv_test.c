@@ -1551,6 +1551,44 @@ TEST_CASE_SELF(ble_hs_adv_test_case_parse_sol_uuids)
     ble_hs_test_util_assert_mbufs_freed(NULL);
 }
 
+TEST_CASE_SELF(ble_hs_adv_test_case_parse_malformed_len)
+{
+    /*
+     * Length octet 0xff: "src[0] + 1" must not wrap a uint8_t and bypass the
+     * length check, reading the type octet past the end of the buffer.
+     */
+    static const uint8_t data_overflow[] = {
+        0xff,
+    };
+    /* A field whose length octet claims more bytes than the buffer holds. */
+    static const uint8_t data_truncated[] = {
+        0x05, BLE_HS_ADV_TYPE_FLAGS, 0x06,
+    };
+    /*
+     * A well-formed flags field terminated by a zero length octet must still
+     * parse; the overflow fix must not change zero-terminator handling.
+     */
+    static const uint8_t data_terminated[] = {
+        0x02, BLE_HS_ADV_TYPE_FLAGS, 0x06, 0x00,
+    };
+    struct ble_hs_adv_fields fields;
+    int rc;
+
+    ble_hs_test_util_init();
+
+    rc = ble_hs_adv_parse_fields(&fields, data_overflow, sizeof data_overflow);
+    TEST_ASSERT(rc == BLE_HS_EMSGSIZE);
+
+    rc = ble_hs_adv_parse_fields(&fields, data_truncated, sizeof data_truncated);
+    TEST_ASSERT(rc == BLE_HS_EMSGSIZE);
+
+    rc = ble_hs_adv_parse_fields(&fields, data_terminated, sizeof data_terminated);
+    TEST_ASSERT(rc == 0);
+    TEST_ASSERT(fields.flags == 0x06);
+
+    ble_hs_test_util_assert_mbufs_freed(NULL);
+}
+
 TEST_SUITE(ble_hs_adv_test_suite)
 {
     ble_hs_adv_test_case_user();
@@ -1558,4 +1596,5 @@ TEST_SUITE(ble_hs_adv_test_suite)
     ble_hs_adv_test_case_user_full_payload();
     ble_hs_adv_test_case_parse_zero_length_field();
     ble_hs_adv_test_case_parse_sol_uuids();
+    ble_hs_adv_test_case_parse_malformed_len();
 }
