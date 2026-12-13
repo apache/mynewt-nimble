@@ -484,7 +484,7 @@ biginfo_func(struct ble_ll_sync_sm *syncsm, uint8_t sca, uint32_t sync_ticks,
     uint64_t big_counter;
     uint32_t big_offset;
     uint32_t seed_aa;
-    uint8_t offset_unit;
+    bool offset_units_300us;
     uint32_t u32;
     uint64_t u64;
     uint8_t status;
@@ -517,7 +517,7 @@ biginfo_func(struct ble_ll_sync_sm *syncsm, uint8_t sca, uint32_t sync_ticks,
 
     u32 = get_le32(&data[0]);
     big_offset = u32 & 0x3FFF;
-    offset_unit = u32 & 0x4000;
+    offset_units_300us = u32 & 0x4000;
     big->iso_interval = (u32 >> 15) & 0x0FFF;
 
     bis_cnt = (u32 >> 27) & 0x1F;
@@ -662,9 +662,9 @@ biginfo_func(struct ble_ll_sync_sm *syncsm, uint8_t sca, uint32_t sync_ticks,
     big->sca = sca;
 
     /* Actual offset */
-    big_offset_us = big_offset * (offset_unit ? 300 : 30);
+    big_offset_us = big_offset * (offset_units_300us ? 300 : 30);
     /* Transmit window */
-    big->tx_win_us = offset_unit ? 300 : 30;
+    big->tx_win_us = offset_units_300us ? 300 : 30;
 
     /* The anchor base stays at the BIGInfo until a BIG PDU is received, so
      * that the window widening covers the drift since then.
