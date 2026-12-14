@@ -393,8 +393,8 @@ big_sync_sched_set(struct ble_ll_iso_big *big, uint32_t offset_us)
     uint8_t ctrl_len;
     uint8_t phy_mode;
 
-    big->sch.start_time = big->anchor_base_ticks;
-    big->sch.remainder = big->anchor_base_rem_us;
+    big->sch.start_time = big->anchor.ticks;
+    big->sch.remainder = big->anchor.rem_us;
 
     ble_ll_tmr_add(&big->sch.start_time, &big->sch.remainder, offset_us);
 
@@ -407,8 +407,7 @@ big_sync_sched_set(struct ble_ll_iso_big *big, uint32_t offset_us)
         max_ww_us = big->sub_interval;
     }
 
-    ww_us = ble_ll_utils_calc_window_widening(big->sch.start_time,
-                                              big->anchor_base_ticks, big->sca);
+    ww_us = ble_ll_utils_calc_window_widening(big->sch.start_time, big->anchor.ticks, big->sca);
     if (ww_us >= max_ww_us) {
         return -1;
     }
@@ -422,11 +421,11 @@ big_sync_sched_set(struct ble_ll_iso_big *big, uint32_t offset_us)
     /* Reset anchor base before anchor offset wraps-around.
      * This happens much earlier than the possible overflow in calculations.
      */
-    if (big->anchor_offset == UINT16_MAX) {
-        big->anchor_base_ticks = big->sch.start_time;
-        big->anchor_base_rem_us = big->sch.remainder;
+    if (big->anchor.offset == UINT16_MAX) {
+        big->anchor.ticks = big->sch.start_time;
+        big->anchor.rem_us = big->sch.remainder;
         big->anchor_base_offset_us = 0;
-        big->anchor_offset = 0;
+        big->anchor.offset = 0;
     }
 
     end_us = big->sync_delay;
@@ -669,14 +668,14 @@ biginfo_func(struct ble_ll_sync_sm *syncsm, uint8_t sca, uint32_t sync_ticks,
     /* The anchor base stays at the BIGInfo until a BIG PDU is received, so
      * that the window widening covers the drift since then.
      */
-    big->anchor_offset = 0;
-    big->anchor_base_ticks = sync_ticks;
-    big->anchor_base_rem_us = sync_rem_us;
+    big->anchor.offset = 0;
+    big->anchor.ticks = sync_ticks;
+    big->anchor.rem_us = sync_rem_us;
     big->anchor_base_offset_us = big_offset_us;
 
     big_counter = big->big_counter;
     while (true) {
-        offset_us = big->anchor_offset * big->iso_interval * 1250;
+        offset_us = big->anchor.offset * big->iso_interval * 1250;
 
         rc = big_sync_sched_set(big, big->anchor_base_offset_us + offset_us);
         if (rc < 0) {
@@ -693,7 +692,7 @@ biginfo_func(struct ble_ll_sync_sm *syncsm, uint8_t sca, uint32_t sync_ticks,
             break;
         }
 
-        big->anchor_offset++;
+        big->anchor.offset++;
         big_counter++;
     }
 
@@ -730,7 +729,7 @@ ble_ll_iso_big_sync_event_done(struct ble_ll_iso_big *big)
 
     while (true) {
         big_counter++;
-        big->anchor_offset++;
+        big->anchor.offset++;
 
         if (big->control_active &&
             (int16_t)((uint16_t)big_counter - big->control_instant) >= 0) {
@@ -768,7 +767,7 @@ ble_ll_iso_big_sync_event_done(struct ble_ll_iso_big *big)
         }
 
         offset_us = big->anchor_base_offset_us +
-                    big->anchor_offset * big->iso_interval * 1250;
+                    big->anchor.offset * big->iso_interval * 1250;
 
         rc = big_sync_sched_set(big, offset_us);
         if (rc < 0) {
@@ -1406,12 +1405,11 @@ ble_ll_iso_big_sync_rx_isr_early_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
         /* Only a PDU with a valid CRC is known to be from the BIG, so it
          * alone sets the anchor and restarts the sync timeout.
          */
-        big->anchor_offset = 0;
+        big->anchor.offset = 0;
         big->anchor_base_offset_us = 0;
-        big->anchor_base_ticks = rxhdr->beg_cputime;
-        big->anchor_base_rem_us = rxhdr->rem_usecs;
-        ble_ll_tmr_sub(&big->anchor_base_ticks, &big->anchor_base_rem_us,
-                       curr_subevent_offset_us(big));
+        big->anchor.ticks = rxhdr->beg_cputime;
+        big->anchor.rem_us = rxhdr->rem_usecs;
+        ble_ll_tmr_sub(&big->anchor.ticks, &big->anchor.rem_us, curr_subevent_offset_us(big));
 
         hdr_byte = rxbuf[0];
 
@@ -1523,8 +1521,8 @@ ble_ll_iso_big_sync_is_lost(struct ble_ll_iso_big *big)
     uint32_t ticks;
     uint8_t rem_us;
 
-    ticks = big->anchor_base_ticks;
-    rem_us = big->anchor_base_rem_us;
+    ticks = big->anchor.ticks;
+    rem_us = big->anchor.rem_us;
 
     /* Until a BIG PDU is received, the timeout counts from the first event */
     ble_ll_tmr_add(&ticks, &rem_us,
