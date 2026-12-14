@@ -573,6 +573,43 @@ TEST_CASE_SELF(test_ll_conn_param_req_collision_instant_pending)
 
     ble_ll_conn_end(connsm, BLE_ERR_CONN_TERM_LOCAL);
 }
+
+/*
+ * LL_CONNECTION_PARAM_REQ with invalid parameters is rejected and does not
+ * change the stored parameters of an earlier accepted request, which are
+ * used for LL_CONNECTION_UPDATE_IND when it is transmitted.
+ */
+TEST_CASE_SELF(test_ll_conn_param_req_rejected_keeps_params)
+{
+    struct ble_ll_conn_sm *connsm;
+    struct os_mbuf *om;
+    int i;
+
+    connsm = test_central_conn_create();
+
+    /* Accepted anchor point move, applied at its instant */
+    test_rx_conn_param_req(connsm, TEST_CONN_ITVL, TEST_CONN_ITVL,
+                           TEST_CONN_TIMEOUT, 0xffff);
+    TEST_ASSERT_FATAL(test_tx_conn_update_interval(connsm) == TEST_CONN_ITVL);
+    for (i = 0; (i < 20) && connsm->flags.conn_update_sched; i++) {
+        test_conn_event_end(connsm);
+    }
+    TEST_ASSERT_FATAL(!connsm->flags.conn_update_sched);
+
+    /* Request with invalid parameters (interval 0) */
+    test_rx_conn_param_req(connsm, 0, 0, 100, 0xffff);
+    om = test_txq_pdu(connsm, 0);
+    TEST_ASSERT_FATAL(om != NULL);
+    TEST_ASSERT(om->om_data[0] == BLE_LL_CTRL_REJECT_IND_EXT);
+    TEST_ASSERT(om->om_data[1] == BLE_LL_CTRL_CONN_PARM_REQ);
+    TEST_ASSERT(om->om_data[2] == BLE_ERR_INV_LMP_LL_PARM);
+
+    TEST_ASSERT(connsm->conn_cp.interval_min == TEST_CONN_ITVL);
+    TEST_ASSERT(connsm->conn_cp.interval_max == TEST_CONN_ITVL);
+    TEST_ASSERT(connsm->conn_cp.timeout == TEST_CONN_TIMEOUT);
+
+    ble_ll_conn_end(connsm, BLE_ERR_CONN_TERM_LOCAL);
+}
 #endif
 
 TEST_SUITE(ble_ll_conn_proc_test_suite)
@@ -580,6 +617,7 @@ TEST_SUITE(ble_ll_conn_proc_test_suite)
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
     test_ll_conn_param_req_collision_ind_queued();
     test_ll_conn_param_req_collision_instant_pending();
+    test_ll_conn_param_req_rejected_keeps_params();
 #endif
 #if MYNEWT_VAL(BLE_LL_ROLE_PERIPHERAL)
     test_ll_conn_param_req_deferred_by_chan_map();
