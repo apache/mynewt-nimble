@@ -123,6 +123,7 @@ struct ble_ll_conn_sm_flags {
     uint32_t terminate_ind_rxd : 1;
     uint32_t terminate_ind_rxd_acked : 1;
     uint32_t conn_update_sched : 1;
+    uint32_t conn_update_ind_queued : 1;
     uint32_t conn_update_use_cp : 1;
     uint32_t conn_update_host_initd : 1;
     uint32_t conn_update_host_w4reply : 1;

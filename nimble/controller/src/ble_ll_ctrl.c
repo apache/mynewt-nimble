@@ -439,6 +439,7 @@ ble_ll_ctrl_conn_update_init_proc(struct ble_ll_conn_sm *connsm,
      */
 
     connsm->flags.conn_update_sched = 0;
+    connsm->flags.conn_update_ind_queued = 1;
     connsm->flags.conn_update_use_cp = (cp != NULL);
 
     if (cp) {
@@ -2455,12 +2456,15 @@ ble_ll_ctrl_rx_conn_param_req(struct ble_ll_conn_sm *connsm, uint8_t *dptr,
     }
 
     /*
-     * If we are a central and we currently performing a channel map
-     * update procedure we need to return an error
+     * If we are a central and a procedure with instant is in progress, or
+     * our LL_CONNECTION_UPDATE_IND is queued and its instant is not set yet,
+     * reject the request. Otherwise it would replace the parameters of the
+     * queued update or start another update before the pending instant.
      */
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
     if ((connsm->conn_role == BLE_LL_CONN_ROLE_CENTRAL) &&
-        (connsm->flags.chanmap_update_sched)) {
+        (ble_ll_ctrl_instant_pending(connsm) ||
+         connsm->flags.conn_update_ind_queued)) {
         rsp_opcode = BLE_LL_CTRL_REJECT_IND_EXT;
         rspbuf[1] = BLE_LL_CTRL_CONN_PARM_REQ;
         rspbuf[2] = BLE_ERR_DIFF_TRANS_COLL;
@@ -3272,6 +3276,7 @@ ble_ll_ctrl_tx_start(struct ble_ll_conn_sm *connsm, struct os_mbuf *txpdu)
     switch (opcode) {
     case BLE_LL_CTRL_CONN_UPDATE_IND:
         ble_ll_ctrl_conn_update_make_ind_pdu(connsm, ctrdata);
+        connsm->flags.conn_update_ind_queued = 0;
         connsm->flags.conn_update_sched = 1;
         break;
     case BLE_LL_CTRL_CHANNEL_MAP_REQ:
