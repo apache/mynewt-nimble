@@ -403,8 +403,184 @@ TEST_CASE_SELF(test_ll_conn_param_req_retry_reject_before_conn_update)
 }
 #endif
 
+#if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
+static struct ble_ll_conn_sm *
+test_central_conn_create(void)
+{
+    struct ble_ll_conn_sm *connsm;
+
+    connsm = ble_ll_conn_sm_get();
+    TEST_ASSERT_FATAL(connsm != NULL);
+
+    connsm->conn_role = BLE_LL_CONN_ROLE_CENTRAL;
+    ble_ll_conn_sm_new(connsm);
+
+    connsm->conn_state = BLE_LL_CONN_STATE_ESTABLISHED;
+    connsm->conn_features |= BLE_LL_FEAT_CONN_PARM_REQ;
+    connsm->conn_itvl = TEST_CONN_ITVL;
+    ble_ll_conn_itvl_to_ticks(connsm->conn_itvl, &connsm->conn_itvl_ticks,
+                              &connsm->conn_itvl_usecs);
+    connsm->periph_latency = 0;
+    connsm->supervision_tmo = TEST_CONN_TIMEOUT;
+    connsm->event_cntr = TEST_EVENT_CNTR;
+#if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_ENHANCED_CONN_UPDATE)
+    connsm->subrate_base_event = TEST_EVENT_CNTR;
+#endif
+    memset(connsm->chan_map, 0xff, BLE_LL_CHAN_MAP_LEN - 1);
+    connsm->chan_map[BLE_LL_CHAN_MAP_LEN - 1] = 0x1f;
+    connsm->chan_map_used = BLE_PHY_NUM_DATA_CHANS;
+    connsm->hop_inc = 5;
+    connsm->anchor_point = ble_ll_tmr_get();
+    connsm->anchor_point_usecs = 0;
+    connsm->last_rxd_pdu_cputime = connsm->anchor_point;
+
+    return connsm;
+}
+
+static void
+test_rx_conn_param_req(struct ble_ll_conn_sm *connsm, uint16_t itvl_min,
+                       uint16_t itvl_max, uint16_t timeout, uint16_t offset0)
+{
+    uint8_t data[BLE_LL_CTRL_CONN_PARAMS_LEN];
+
+    /* Interval_Min, Interval_Max, Latency, Timeout, PreferredPeriodicity,
+     * ReferenceConnEventCount, Offset0..Offset5. Offsets other than Offset0
+     * are left as 0xffff (none).
+     */
+    memset(data, 0xff, sizeof(data));
+    put_le16(&data[0], itvl_min);
+    put_le16(&data[2], itvl_max);
+    put_le16(&data[4], 0);
+    put_le16(&data[6], timeout);
+    data[8] = 0;
+    put_le16(&data[9], connsm->event_cntr);
+    put_le16(&data[11], offset0);
+
+    test_rx_ctrl_pdu(connsm, BLE_LL_CTRL_CONN_PARM_REQ, data, sizeof(data));
+}
+
+/* Interval field of the LL_CONNECTION_UPDATE_IND at the head of the TX
+ * queue, built as ble_ll_conn_tx_pdu() does; 0xffff if that is not the PDU.
+ */
+static uint16_t
+test_tx_conn_update_interval(struct ble_ll_conn_sm *connsm)
+{
+    struct os_mbuf_pkthdr *pkthdr;
+    struct os_mbuf *om;
+    uint16_t interval = 0xffff;
+
+    pkthdr = STAILQ_FIRST(&connsm->conn_txq);
+    TEST_ASSERT_FATAL(pkthdr != NULL);
+    STAILQ_REMOVE_HEAD(&connsm->conn_txq, omp_next);
+    om = OS_MBUF_PKTHDR_TO_MBUF(pkthdr);
+
+    ble_ll_ctrl_tx_start(connsm, om);
+    if (om->om_data[0] == BLE_LL_CTRL_CONN_UPDATE_IND) {
+        interval = get_le16(&om->om_data[4]);
+    }
+    os_mbuf_free_chain(om);
+
+    return interval;
+}
+
+/* Control PDU at position idx of the TX queue, NULL if none */
+static struct os_mbuf *
+test_txq_pdu(struct ble_ll_conn_sm *connsm, int idx)
+{
+    struct os_mbuf_pkthdr *pkthdr;
+
+    pkthdr = STAILQ_FIRST(&connsm->conn_txq);
+    while (pkthdr && idx--) {
+        pkthdr = STAILQ_NEXT(pkthdr, omp_next);
+    }
+
+    return pkthdr ? OS_MBUF_PKTHDR_TO_MBUF(pkthdr) : NULL;
+}
+
+static void
+test_assert_collision_reject(struct os_mbuf *om)
+{
+    TEST_ASSERT_FATAL(om != NULL);
+    TEST_ASSERT(om->om_data[0] == BLE_LL_CTRL_REJECT_IND_EXT,
+                "request answered with opcode 0x%02x", om->om_data[0]);
+    TEST_ASSERT(om->om_data[1] == BLE_LL_CTRL_CONN_PARM_REQ);
+    TEST_ASSERT(om->om_data[2] == BLE_ERR_DIFF_TRANS_COLL,
+                "rejected with 0x%02x", om->om_data[2]);
+}
+
+/*
+ * Peripheral sends another LL_CONNECTION_PARAM_REQ while LL_CONNECTION_UPDATE_IND
+ * answering its previous request is still queued. The central rejects it with
+ * Different Transaction Collision and the queued update is not changed.
+ */
+TEST_CASE_SELF(test_ll_conn_param_req_collision_ind_queued)
+{
+    struct ble_ll_conn_sm *connsm;
+
+    connsm = test_central_conn_create();
+
+    test_rx_conn_param_req(connsm, TEST_CONN_ITVL, TEST_CONN_ITVL,
+                           TEST_CONN_TIMEOUT, 0xffff);
+    TEST_ASSERT_FATAL(test_txq_pdu(connsm, 0)->om_data[0] ==
+                      BLE_LL_CTRL_CONN_UPDATE_IND);
+
+    /* Valid request with different parameters */
+    test_rx_conn_param_req(connsm, 0x0030, 0x0030, TEST_CONN_TIMEOUT, 0xffff);
+    test_assert_collision_reject(test_txq_pdu(connsm, 1));
+    TEST_ASSERT(!connsm->flags.conn_update_host_w4reply);
+
+    TEST_ASSERT(test_tx_conn_update_interval(connsm) == TEST_CONN_ITVL);
+
+    ble_ll_conn_end(connsm, BLE_ERR_CONN_TERM_LOCAL);
+}
+
+/*
+ * Peripheral sends LL_CONNECTION_PARAM_REQ after LL_CONNECTION_UPDATE_IND was
+ * sent, before its instant. The central rejects it with Different Transaction
+ * Collision. Once the update was applied, a new request is accepted.
+ */
+TEST_CASE_SELF(test_ll_conn_param_req_collision_instant_pending)
+{
+    struct ble_ll_conn_sm *connsm;
+    struct os_mbuf *om;
+    int i;
+
+    connsm = test_central_conn_create();
+
+    test_rx_conn_param_req(connsm, TEST_CONN_ITVL, TEST_CONN_ITVL,
+                           TEST_CONN_TIMEOUT, 0xffff);
+    TEST_ASSERT_FATAL(test_tx_conn_update_interval(connsm) == TEST_CONN_ITVL);
+    TEST_ASSERT_FATAL(connsm->flags.conn_update_sched);
+
+    test_rx_conn_param_req(connsm, 0x0030, 0x0030, TEST_CONN_TIMEOUT, 0xffff);
+    test_assert_collision_reject(test_txq_pdu(connsm, 0));
+    TEST_ASSERT(!connsm->flags.conn_update_host_w4reply);
+    om = test_txq_pdu(connsm, 0);
+    STAILQ_REMOVE_HEAD(&connsm->conn_txq, omp_next);
+    os_mbuf_free_chain(om);
+
+    /* Run connection events until the update is applied at its instant */
+    for (i = 0; (i < 20) && connsm->flags.conn_update_sched; i++) {
+        test_conn_event_end(connsm);
+    }
+    TEST_ASSERT_FATAL(!connsm->flags.conn_update_sched);
+
+    test_rx_conn_param_req(connsm, TEST_CONN_ITVL, TEST_CONN_ITVL,
+                           TEST_CONN_TIMEOUT, 0xffff);
+    TEST_ASSERT(test_txq_pdu(connsm, 0) != NULL);
+    TEST_ASSERT(test_txq_pdu(connsm, 0)->om_data[0] ==
+                BLE_LL_CTRL_CONN_UPDATE_IND);
+
+    ble_ll_conn_end(connsm, BLE_ERR_CONN_TERM_LOCAL);
+}
+#endif
+
 TEST_SUITE(ble_ll_conn_proc_test_suite)
 {
+#if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
+    test_ll_conn_param_req_collision_ind_queued();
+    test_ll_conn_param_req_collision_instant_pending();
+#endif
 #if MYNEWT_VAL(BLE_LL_ROLE_PERIPHERAL)
     test_ll_conn_param_req_deferred_by_chan_map();
     test_ll_conn_param_req_rejected_by_conn_update();
