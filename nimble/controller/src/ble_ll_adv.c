@@ -182,9 +182,7 @@ struct ble_ll_adv_sm
 
     uint32_t padv_itvl_us;
 
-    uint16_t padv_anchor_offset;
-    uint32_t padv_anchor;
-    uint8_t padv_anchor_rem_us;
+    struct ble_ll_tmr_anchor padv_anchor;
 
     uint32_t padv_event_start;
     uint8_t padv_event_start_rem_us;
@@ -2491,16 +2489,8 @@ ble_ll_adv_periodic_schedule_first(struct ble_ll_adv_sm *advsm,
 
     sch = &sync->sch;
 
-    advsm->padv_event_start = advsm->padv_anchor;
-    advsm->padv_event_start_rem_us = advsm->padv_anchor_rem_us;
-    ble_ll_tmr_add(&advsm->padv_event_start, &advsm->padv_event_start_rem_us,
-                   advsm->padv_itvl_us * advsm->padv_anchor_offset);
-
-    if (advsm->padv_anchor_offset == UINT16_MAX) {
-        advsm->padv_anchor_offset = 0;
-        advsm->padv_anchor = advsm->padv_event_start;
-        advsm->padv_anchor_rem_us = advsm->padv_event_start_rem_us;
-    }
+    ble_ll_tmr_anchor_event(&advsm->padv_anchor, &advsm->padv_event_start,
+                            &advsm->padv_event_start_rem_us);
 
     sch->start_time = advsm->padv_event_start - g_ble_ll_sched_offset_ticks;
     sch->remainder = advsm->padv_event_start_rem_us;
@@ -2521,7 +2511,7 @@ ble_ll_adv_periodic_schedule_first(struct ble_ll_adv_sm *advsm,
     if (first_pdu) {
         /* Need to update anchor on 1st PDU since it's start time can be changed
          * while scheduling */
-        advsm->padv_anchor = sync->start_time;
+        advsm->padv_anchor.ticks = sync->start_time;
         advsm->padv_event_start = sync->start_time;
     }
 }
@@ -2630,7 +2620,7 @@ static void
 ble_ll_adv_reschedule_periodic_event(struct ble_ll_adv_sm *advsm)
 {
     advsm->periodic_event_cntr++;
-    advsm->padv_anchor_offset++;
+    advsm->padv_anchor.offset++;
 
     ble_ll_adv_sync_schedule(advsm, false);
 }
@@ -2740,9 +2730,8 @@ ble_ll_adv_sm_start_periodic(struct ble_ll_adv_sm *advsm)
                                  (advsm->periodic_access_addr & 0x0000ffff);
     advsm->periodic_crcinit = ble_ll_rand() & 0xffffff;
 
-    advsm->padv_anchor_offset = 1;
-    advsm->padv_anchor = ble_ll_tmr_get();
-    advsm->padv_anchor_rem_us = 0;
+    ble_ll_tmr_anchor_init(&advsm->padv_anchor, ble_ll_tmr_get(), 0, advsm->padv_itvl_us);
+    advsm->padv_anchor.offset = 1;
 
     ble_ll_adv_sync_schedule(advsm, true);
 }
