@@ -294,11 +294,17 @@ ble_ll_ctrl_conn_param_pdu_proc(struct ble_ll_conn_sm *connsm, uint8_t *dptr,
     int indicate;
     uint8_t rsp_opcode;
     uint8_t ble_err;
+    struct ble_ll_conn_params params;
     struct ble_ll_conn_params *req;
     struct hci_conn_update *hcu;
 
-    /* Extract parameters and check if valid */
-    req = &connsm->conn_cp;
+    /* Parse parameters into a local structure. They are copied to
+     * connsm->conn_cp only once validated below. A rejected request must not
+     * change conn_cp: a LL_CONNECTION_UPDATE_IND queued for an earlier request
+     * is filled from conn_cp when it is transmitted, so invalid parameters
+     * left here (e.g. interval 0) would end up in that PDU and be applied.
+     */
+    req = &params;
     req->interval_min = get_le16(dptr);
     req->interval_max = get_le16(dptr + 2);
     req->latency = get_le16(dptr + 4);
@@ -340,6 +346,10 @@ ble_ll_ctrl_conn_param_pdu_proc(struct ble_ll_conn_sm *connsm, uint8_t *dptr,
         ble_err = BLE_ERR_INV_LMP_LL_PARM;
         goto conn_param_pdu_exit;
     }
+
+    /* Parameters are valid, store them for the response and any update */
+    connsm->conn_cp = params;
+    req = &connsm->conn_cp;
 
     /*
      * Check if there is a requested change to either the interval, timeout
