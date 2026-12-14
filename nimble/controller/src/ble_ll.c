@@ -1830,7 +1830,10 @@ ble_ll_assert(const char *file, unsigned line)
         __BKPT(0);
     }
 
-    while (1);
+    /* __assert_func() is Mynewt specific, this is fine since BLE_LL_ASSERT()
+     * calls ble_ll_assert() only on Mynewt, other ports use assert().
+     */
+    __assert_func(file, line, NULL, NULL);
 }
 #endif
 
