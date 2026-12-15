@@ -102,7 +102,7 @@ jobs:
         run: |
           set -e
           has_errors=0
-          COMMIT_URL="https://cwiki.apache.org/confluence/display/MYNEWT/Contributing+to+Apache+Mynewt"
+          COMMIT_URL="https://github.com/apache/mynewt-core/blob/master/CONTRIBUTING.md#commit-messages"
 
           # Determine commit range for PR or fallback to origin/master
           if [ -n "${GITHUB_BASE_REF}" ]; then
