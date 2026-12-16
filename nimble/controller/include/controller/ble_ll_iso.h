@@ -60,6 +60,12 @@ void ble_ll_iso_reset(void);
 int ble_ll_hci_iso_data_in(struct os_mbuf *om);
 
 #if MYNEWT_VAL(BLE_LL_ISO)
+bool ble_ll_iso_is_handle(uint16_t handle);
+#else
+#define ble_ll_iso_is_handle(_handle) (false)
+#endif
+
+#if MYNEWT_VAL(BLE_LL_ISO)
 
 /** Parameters of LE Setup ISO Data Path passed to a data path. */
 struct ble_ll_iso_data_path_setup_params {
