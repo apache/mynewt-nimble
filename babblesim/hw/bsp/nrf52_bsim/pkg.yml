@@ -26,6 +26,11 @@ pkg.homepage: "http://mynewt.apache.org/"
 pkg.cflags:
     - '-DNRF52832_XXAA'
     - '-DBABBLESIM'
+    - '-m32'
+pkg.aflags:
+    - '-m32'
+pkg.lflags:
+    - '-m32'
 
 pkg.cflags.HARDFLOAT:
     - -mfloat-abi=hard -mfpu=fpv4-sp-d16
