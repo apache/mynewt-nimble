@@ -28,15 +28,15 @@
 
 /* GATT Service */
 /* commands */
-#define BTP_GATT_READ_SUPPORTED_COMMANDS    0x01
+#define BTP_GATT_READ_SUPPORTED_COMMANDS 0x01
 struct btp_gatt_read_supported_commands_rp {
     uint8_t data[0];
 } __packed;
 
-#define BTP_GATT_SERVICE_PRIMARY        0x00
+#define BTP_GATT_SERVICE_PRIMARY          0x00
 #define BTP_GATT_SERVICE_SECONDARY        0x01
 
-#define BTP_GATT_ADD_SERVICE        0x02
+#define BTP_GATT_ADD_SERVICE              0x02
 struct btp_gatt_add_service_cmd {
     uint8_t type;
     uint8_t uuid_length;
@@ -194,7 +194,7 @@ struct btp_gatt_disc_all_desc_rp {
     struct btp_gatt_descriptor descriptors[0];
 } __packed;
 
-#define BTP_GATT_READ            0x11
+#define BTP_GATT_READ 0x11
 struct btp_gatt_read_cmd {
     ble_addr_t address;
     uint16_t handle;
@@ -236,7 +236,7 @@ struct btp_gatt_write_without_rsp_cmd {
     uint8_t data[0];
 } __packed;
 
-#define BTP_GATT_SIGNED_WRITE_WITHOUT_RSP    0x16
+#define BTP_GATT_SIGNED_WRITE_WITHOUT_RSP 0x16
 struct btp_gatt_signed_write_without_rsp_cmd {
     ble_addr_t address;
     uint16_t handle;
@@ -244,7 +244,7 @@ struct btp_gatt_signed_write_without_rsp_cmd {
     uint8_t data[0];
 } __packed;
 
-#define BTP_GATT_WRITE            0x17
+#define BTP_GATT_WRITE 0x17
 struct btp_gatt_write_cmd {
     ble_addr_t address;
     uint16_t handle;
@@ -271,7 +271,7 @@ struct btp_gatt_reliable_write_cmd {
 } __packed;
 
 #define BTP_GATT_CFG_NOTIFY            0x1a
-#define BTP_GATT_CFG_INDICATE        0x1b
+#define BTP_GATT_CFG_INDICATE          0x1b
 struct btp_gatt_cfg_notify_cmd {
     ble_addr_t address;
     uint8_t enable;

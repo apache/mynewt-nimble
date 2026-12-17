@@ -33,7 +33,7 @@ struct btp_l2cap_read_supported_commands_rp {
     uint8_t data[0];
 } __packed;
 
-#define BTP_L2CAP_CONNECT_OPT_ECFC        0x01
+#define BTP_L2CAP_CONNECT_OPT_ECFC           0x01
 #define BTP_L2CAP_CONNECT_OPT_HOLD_CREDIT    0x02
 
 #define BTP_L2CAP_CONNECT            0x02
@@ -55,7 +55,7 @@ struct btp_l2cap_disconnect_cmd {
     uint8_t chan_id;
 } __packed;
 
-#define BTP_L2CAP_SEND_DATA            0x04
+#define BTP_L2CAP_SEND_DATA 0x04
 struct btp_l2cap_send_data_cmd {
     uint8_t chan_id;
     uint16_t data_len;
@@ -63,7 +63,7 @@ struct btp_l2cap_send_data_cmd {
 } __packed;
 
 #define BTP_L2CAP_TRANSPORT_BREDR        0x00
-#define BTP_L2CAP_TRANSPORT_LE        0x01
+#define BTP_L2CAP_TRANSPORT_LE           0x01
 
 #define BTP_L2CAP_LISTEN            0x05
 struct btp_l2cap_listen_cmd {
@@ -87,7 +87,7 @@ struct btp_l2cap_reconfigure_cmd {
     uint8_t idxs[];
 } __packed;
 
-#define BTP_L2CAP_CREDITS        0x08
+#define BTP_L2CAP_CREDITS 0x08
 struct btp_l2cap_credits_cmd {
     uint8_t chan_id;
 } __packed;
@@ -100,7 +100,7 @@ struct btp_l2cap_connection_req_ev {
     ble_addr_t address;
 } __packed;
 
-#define BTP_L2CAP_EV_CONNECTED        0x81
+#define BTP_L2CAP_EV_CONNECTED 0x81
 struct btp_l2cap_connected_ev {
     uint8_t chan_id;
     uint16_t psm;
@@ -119,7 +119,7 @@ struct btp_l2cap_disconnected_ev {
     ble_addr_t address;
 } __packed;
 
-#define BTP_L2CAP_EV_DATA_RECEIVED        0x83
+#define BTP_L2CAP_EV_DATA_RECEIVED 0x83
 struct btp_l2cap_data_received_ev {
     uint8_t chan_id;
     uint16_t data_length;

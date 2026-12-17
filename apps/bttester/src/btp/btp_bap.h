@@ -24,7 +24,7 @@
 #include <stdint.h>
 
 #ifndef __packed
-#define __packed    __attribute__((__packed__))
+#define __packed __attribute__((__packed__))
 #endif
 
 /* BAP Service */

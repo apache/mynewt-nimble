@@ -62,7 +62,6 @@ static struct {
     uint8_t num;
 } service_handler[BTP_SERVICE_ID_MAX + 1];
 
-
 void
 tester_mbuf_reset(struct os_mbuf *buf)
 {
@@ -159,8 +158,7 @@ cmd_handler(struct os_event *ev)
         } else if ((btp->expect_len >= 0) && (btp->expect_len != len)) {
             status = BTP_STATUS_FAILED;
         } else {
-            status = btp->func(cmd->hdr.data, len,
-                               cmd->rsp, &rsp_len);
+            status = btp->func(cmd->hdr.data, len, cmd->rsp, &rsp_len);
         }
 
         assert((rsp_len + sizeof(struct btp_hdr)) <= BTP_MTU);
@@ -195,7 +193,7 @@ cmd_handler(struct os_event *ev)
 static uint8_t *
 recv_cb(uint8_t *buf, size_t *off)
 {
-    struct btp_hdr *cmd = (void *) buf;
+    struct btp_hdr *cmd = (void *)buf;
     struct os_event *new_ev;
     struct btp_buf *new_buf, *old_buf;
     uint16_t len;
@@ -288,7 +286,7 @@ tester_send_with_index(uint8_t service, uint8_t opcode, uint8_t index,
     msg.index = index;
     msg.len = htole16(len);
 
-    bttester_pipe_send((uint8_t *) &msg, sizeof(msg));
+    bttester_pipe_send((uint8_t *)&msg, sizeof(msg));
     if (data && len) {
         bttester_pipe_send(data, len);
     }
@@ -314,7 +312,7 @@ tester_send_buf(uint8_t service, uint8_t opcode, uint8_t index,
     msg.index = index;
     msg.len = os_mbuf_len(data);
 
-    bttester_pipe_send((uint8_t *) &msg, sizeof(msg));
+    bttester_pipe_send((uint8_t *)&msg, sizeof(msg));
     if (data && msg.len) {
         bttester_pipe_send_buf(data);
     }
@@ -332,7 +330,7 @@ tester_rsp_with_index(uint8_t service, uint8_t opcode, uint8_t index,
     }
 
     s.code = status;
-    tester_send_with_index(service, BTP_STATUS, index, (uint8_t *) &s, sizeof(s));
+    tester_send_with_index(service, BTP_STATUS, index, (uint8_t *)&s, sizeof(s));
 }
 
 void
@@ -389,6 +387,7 @@ tester_supported_commands(uint8_t service, uint8_t *cmds)
 
     for (size_t i = 0; i < service_handler[service].num; i++) {
         const struct btp_handler *handler = &service_handler[service].handlers[i];
+
         tester_set_bit(cmds, handler->opcode);
 
         if (handler->opcode > opcode_max) {

@@ -28,7 +28,7 @@
 
 /* GATT Client Service */
 /* commands */
-#define BTP_GATTC_READ_SUPPORTED_COMMANDS    0x01
+#define BTP_GATTC_READ_SUPPORTED_COMMANDS 0x01
 struct btp_gattc_read_supported_commands_rp {
     uint8_t data[0];
 } __packed;
@@ -80,7 +80,7 @@ struct btp_gattc_disc_all_desc_cmd {
     uint16_t end_handle;
 } __packed;
 
-#define BTP_GATTC_READ            0x09
+#define BTP_GATTC_READ 0x09
 struct btp_gattc_read_cmd {
     ble_addr_t address;
     uint16_t handle;
@@ -116,7 +116,7 @@ struct btp_gattc_read_multiple_cmd {
     uint16_t handles[0];
 } __packed;
 
-#define BTP_GATTC_WRITE_WITHOUT_RSP        0x0d
+#define BTP_GATTC_WRITE_WITHOUT_RSP 0x0d
 struct btp_gattc_write_without_rsp_cmd {
     ble_addr_t address;
     uint16_t handle;
@@ -132,7 +132,7 @@ struct btp_gattc_signed_write_without_rsp_cmd {
     uint8_t data[0];
 } __packed;
 
-#define BTP_GATTC_WRITE            0x0f
+#define BTP_GATTC_WRITE 0x0f
 struct btp_gattc_write_cmd {
     ble_addr_t address;
     uint16_t handle;
@@ -158,7 +158,7 @@ struct btp_gattc_reliable_write_cmd {
     uint8_t data[0];
 } __packed;
 
-#define BTP_GATTC_CFG_NOTIFY        0x12
+#define BTP_GATTC_CFG_NOTIFY          0x12
 #define BTP_GATTC_CFG_INDICATE        0x13
 struct btp_gattc_cfg_notify_cmd {
     ble_addr_t address;
@@ -166,7 +166,7 @@ struct btp_gattc_cfg_notify_cmd {
     uint16_t ccc_handle;
 } __packed;
 
-#define BTP_GATTC_READ_MULTIPLE_VAR      0x14
+#define BTP_GATTC_READ_MULTIPLE_VAR 0x14
 struct btp_gattc_read_multiple_var_cmd {
     ble_addr_t address;
     uint8_t handles_count;
@@ -198,7 +198,7 @@ struct btp_gattc_find_included_rp {
     struct btp_gatt_included included[0];
 } __packed;
 
-#define BTP_GATTC_DISC_ALL_CHRC_RP    0x84
+#define BTP_GATTC_DISC_ALL_CHRC_RP     0x84
 #define BTP_GATTC_DISC_CHRC_UUID_RP    0x85
 struct btp_gattc_disc_chrc_rp {
     ble_addr_t address;
@@ -215,7 +215,7 @@ struct btp_gattc_disc_all_desc_rp {
     struct btp_gatt_descriptor descriptors[0];
 } __packed;
 
-#define BTP_GATTC_READ_RP            0x87
+#define BTP_GATTC_READ_RP             0x87
 #define BTP_GATTC_READ_UUID_RP        0x88
 #define BTP_GATTC_READ_LONG_RP        0x89
 #define BTP_GATTC_READ_MULTIPLE_RP    0x8a
@@ -234,7 +234,7 @@ struct btp_gattc_write_rp {
 #define BTP_GATTC_WRITE_LONG_RP        0x8c
 #define BTP_GATTC_RELIABLE_WRITE_RP    0x8d
 #define BTP_GATTC_CFG_NOTIFY_RP        0x8e
-#define BTP_GATTC_CFG_INDICATE_RP    0x8f
+#define BTP_GATTC_CFG_INDICATE_RP      0x8f
 struct btp_subscribe_rp {
     ble_addr_t address;
     uint8_t status;
