@@ -663,18 +663,17 @@ model_send(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
     int err, i;
     uint16_t src;
     int status = BTP_STATUS_SUCCESS;
+    struct bt_mesh_msg_ctx ctx = {0};
 
     if (cmd_len < sizeof(*cp) &&
         cmd_len != (sizeof(*cp) + cp->payload_len)) {
         return BTP_STATUS_FAILED;
     }
 
-    struct bt_mesh_msg_ctx ctx = {
-        .net_idx = net.net_idx,
-        .app_idx = BT_MESH_KEY_DEV,
-        .addr = sys_le16_to_cpu(cp->dst),
-        .send_ttl = cp->ttl,
-    };
+    ctx.net_idx = net.net_idx;
+    ctx.app_idx = BT_MESH_KEY_DEV;
+    ctx.addr = sys_le16_to_cpu(cp->dst);
+    ctx.send_ttl = cp->ttl;
 
     src = sys_le16_to_cpu(cp->src);
 
