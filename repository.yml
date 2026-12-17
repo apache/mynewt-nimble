@@ -36,6 +36,7 @@ repo.versions:
     "1.8.0": "nimble_1_8_0_tag"
     "1.9.0": "nimble_1_9_0_tag"
     "1.10.0": "nimble_1_10_0_tag"
+    "1.11.0": "nimble_1_11_0_tag"
 
     "1.0-latest": "1.0.0"
     "1.1-latest": "1.1.0"
@@ -48,6 +49,7 @@ repo.versions:
     "1.8-latest": "1.8.0"
     "1.9-latest": "1.9.0"
     "1.10-latest": "1.10.0"
+    "1.11-latest": "1.11.0"
 
 repo.newt_compatibility:
     0.0.0:
@@ -74,3 +76,5 @@ repo.newt_compatibility:
         1.14.0: good
     1.10.0:
         1.15.0: good
+    1.11.0:
+        1.16.0: good
