@@ -80,23 +80,7 @@ static int32_t big_padv_offset = MYNEWT_VAL(BLE_LL_ISO_BIG_PADV_OFFSET);
 static void
 big_sched_set(struct ble_ll_iso_big *big)
 {
-    uint32_t offset_us;
-
-    big->sch.start_time = big->anchor_base_ticks;
-    big->sch.remainder = big->anchor_base_rem_us;
-
-    offset_us = big->anchor_offset * big->iso_interval * 1250;
-
-    ble_ll_tmr_add(&big->sch.start_time, &big->sch.remainder, offset_us);
-
-    /* Reset anchor base before anchor offset wraps-around.
-     * This happens much earlier than possible overflow in calculations.
-     */
-    if (big->anchor_offset == UINT16_MAX) {
-        big->anchor_base_ticks = big->sch.start_time;
-        big->anchor_base_rem_us = big->sch.remainder;
-        big->anchor_offset = 0;
-    }
+    ble_ll_tmr_anchor_event(&big->anchor, &big->sch.start_time, &big->sch.remainder);
 
     big->sch.end_time = big->sch.start_time +
                         ble_ll_tmr_u2t_up(big->sync_delay) + 1;
@@ -462,7 +446,7 @@ ble_ll_iso_big_event_done(struct ble_ll_iso_big *big)
             }
         }
 
-        big->anchor_offset++;
+        big->anchor.offset++;
         big_sched_set(big);
 
         /* This should always succeed since we preempt anything for now */
@@ -1005,12 +989,10 @@ ble_ll_iso_big_create(uint8_t big_handle, uint8_t adv_handle, uint8_t num_bis,
         big_event_fixed = 1;
     }
 
-    big->anchor_base_ticks = big_start_time;
-    big->anchor_base_rem_us = 0;
-    big->anchor_offset = 0;
+    ble_ll_tmr_anchor_init(&big->anchor, big_start_time, 0, big->iso_interval * 1250);
 
     do {
-        big->anchor_offset++;
+        big->anchor.offset++;
         big_sched_set(big);
 
         if (LL_TMR_LEQ(big->sch.start_time, ble_ll_tmr_get())) {
