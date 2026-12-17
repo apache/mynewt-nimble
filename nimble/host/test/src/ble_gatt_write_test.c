@@ -117,7 +117,7 @@ ble_gatt_write_test_rx_exec_rsp(uint16_t conn_handle, uint16_t cid)
 }
 
 static void
-ble_gatt_write_test_misc_long_good(int attr_len)
+ble_gatt_write_test_misc_long_good(uint16_t offset, int attr_len)
 {
     uint16_t mtu;
     int off;
@@ -132,7 +132,7 @@ ble_gatt_write_test_misc_long_good(int attr_len)
     mtu = ble_att_mtu_by_cid(2, BLE_L2CAP_CID_ATT);
 
     rc = ble_hs_test_util_gatt_write_long_flat(
-        2, 100, ble_gatt_write_test_attr_value, attr_len,
+        2, 100, offset, ble_gatt_write_test_attr_value, attr_len,
         ble_gatt_write_test_cb_good, &attr_len);
     TEST_ASSERT(rc == 0);
 
@@ -145,10 +145,11 @@ ble_gatt_write_test_misc_long_good(int attr_len)
 
         /* Send the pending ATT Prep Write Command. */
         ble_hs_test_util_verify_tx_prep_write(
-            100, off, ble_gatt_write_test_attr_value + off, len);
+            100, offset + off, ble_gatt_write_test_attr_value + off, len);
 
         /* Receive Prep Write response. */
-        ble_gatt_write_test_rx_prep_rsp(2, BLE_L2CAP_CID_ATT, 100, off,
+        ble_gatt_write_test_rx_prep_rsp(2, BLE_L2CAP_CID_ATT, 100,
+                                        offset + off,
                                         ble_gatt_write_test_attr_value + off, len);
 
         /* Verify callback hasn't gotten called. */
@@ -186,7 +187,7 @@ ble_gatt_write_test_misc_long_bad(int attr_len, ble_gatt_write_test_long_fail_fn
     mtu = ble_att_mtu_by_cid(2, BLE_L2CAP_CID_ATT);
 
     rc = ble_hs_test_util_gatt_write_long_flat(
-        2, 100, ble_gatt_write_test_attr_value, attr_len,
+        2, 100, 0, ble_gatt_write_test_attr_value, attr_len,
         ble_gatt_write_test_cb_good, NULL);
     TEST_ASSERT(rc == 0);
 
@@ -408,14 +409,42 @@ TEST_CASE_SELF(ble_gatt_write_test_rsp)
 TEST_CASE_SELF(ble_gatt_write_test_long_good)
 {
     /*** 1 prep write req/rsp. */
-    ble_gatt_write_test_misc_long_good(BLE_ATT_MTU_DFLT - BLE_ATT_PREP_WRITE_CMD_BASE_SZ);
+    ble_gatt_write_test_misc_long_good(
+        0, BLE_ATT_MTU_DFLT - BLE_ATT_PREP_WRITE_CMD_BASE_SZ);
 
     /*** 2 prep write reqs/rsps. */
-    ble_gatt_write_test_misc_long_good(BLE_ATT_MTU_DFLT -
-                                       BLE_ATT_PREP_WRITE_CMD_BASE_SZ + 1);
+    ble_gatt_write_test_misc_long_good(
+        0, BLE_ATT_MTU_DFLT - BLE_ATT_PREP_WRITE_CMD_BASE_SZ + 1);
 
     /*** Maximum reqs/rsps. */
-    ble_gatt_write_test_misc_long_good(BLE_ATT_ATTR_MAX_LEN);
+    ble_gatt_write_test_misc_long_good(0, BLE_ATT_ATTR_MAX_LEN);
+
+    ble_hs_test_util_assert_mbufs_freed(NULL);
+}
+
+TEST_CASE_SELF(ble_gatt_write_test_long_good_offset)
+{
+    int rc;
+
+    /*** 1 prep write req/rsp. */
+    ble_gatt_write_test_misc_long_good(
+        10, BLE_ATT_MTU_DFLT - BLE_ATT_PREP_WRITE_CMD_BASE_SZ);
+
+    /*** 2 prep write reqs/rsps. */
+    ble_gatt_write_test_misc_long_good(
+        10, BLE_ATT_MTU_DFLT - BLE_ATT_PREP_WRITE_CMD_BASE_SZ + 1);
+
+    /*** Up to the maximum length. */
+    ble_gatt_write_test_misc_long_good(100, BLE_ATT_ATTR_MAX_LEN - 100);
+
+    /*** Offset beyond the value length. */
+    ble_gatt_write_test_misc_long_good(100, 10);
+
+    /*** Beyond the maximum attribute length. */
+    rc = ble_hs_test_util_gatt_write_long_flat(2, 100, UINT16_MAX,
+                                               ble_gatt_write_test_attr_value,
+                                               2, NULL, NULL);
+    TEST_ASSERT(rc == BLE_HS_EINVAL);
 
     ble_hs_test_util_assert_mbufs_freed(NULL);
 }
@@ -571,7 +600,7 @@ TEST_CASE_SELF(ble_gatt_write_test_long_queue_full)
     ble_hs_test_util_create_conn(2, ((uint8_t[]){ 2, 3, 4, 5, 6, 7, 8, 9 }),
                                  NULL, NULL);
 
-    rc = ble_hs_test_util_gatt_write_long_flat(2, 100,
+    rc = ble_hs_test_util_gatt_write_long_flat(2, 100, 0,
                                                ble_gatt_write_test_attr_value, 128,
                                                ble_gatt_write_test_cb_good, NULL);
     TEST_ASSERT(rc == 0);
@@ -634,7 +663,7 @@ TEST_CASE_SELF(ble_gatt_write_test_long_oom)
 
     /* Initiate a write long procedure. */
     off = 0;
-    rc = ble_hs_test_util_gatt_write_long_flat(2, attr.handle, attr.value,
+    rc = ble_hs_test_util_gatt_write_long_flat(2, attr.handle, 0, attr.value,
                                                attr.value_len,
                                                ble_gatt_write_test_cb_good, NULL);
     TEST_ASSERT_FATAL(rc == 0);
@@ -806,6 +835,7 @@ TEST_SUITE(ble_gatt_write_test_suite)
     ble_gatt_write_test_no_rsp();
     ble_gatt_write_test_rsp();
     ble_gatt_write_test_long_good();
+    ble_gatt_write_test_long_good_offset();
     ble_gatt_write_test_long_bad_handle();
     ble_gatt_write_test_long_bad_offset();
     ble_gatt_write_test_long_bad_value();
