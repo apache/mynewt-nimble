@@ -255,6 +255,10 @@ ble_ll_iso_big_free(struct ble_ll_iso_big *big)
     }
 
     big->handle = BIG_HANDLE_INVALID;
+    if (big->advsm) {
+        ble_ll_adv_sync_big_remove(big->advsm, big);
+        big->advsm = NULL;
+    }
     ble_ll_sched_rmv_elem(&big->sch);
     ble_npl_eventq_remove(&g_ble_ll_data.ll_evq, &big->event_done);
 
