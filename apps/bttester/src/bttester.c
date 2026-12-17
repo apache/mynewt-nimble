@@ -381,12 +381,13 @@ tester_rsp(uint8_t service, uint8_t opcode, uint8_t status)
 uint16_t
 tester_supported_commands(uint8_t service, uint8_t *cmds)
 {
+    const struct btp_handler *handler;
     uint8_t opcode_max = 0;
 
     assert(service <= BTP_SERVICE_ID_MAX);
 
     for (size_t i = 0; i < service_handler[service].num; i++) {
-        const struct btp_handler *handler = &service_handler[service].handlers[i];
+        handler = &service_handler[service].handlers[i];
 
         tester_set_bit(cmds, handler->opcode);
 
