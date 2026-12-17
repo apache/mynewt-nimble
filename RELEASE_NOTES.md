@@ -1,6 +1,6 @@
 # RELEASE NOTES
 
-10 July 2026 - Apache NimBLE v1.10.0
+17 December 2026 - Apache NimBLE v1.11.0
 
 Apache NimBLE is an open-source Bluetooth Low Energy stack (both Host and
 Controller). It is part of the Apache Mynewt project.
