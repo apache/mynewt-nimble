@@ -35,18 +35,19 @@
 
 /* Convert UUID from BTP command to bt_uuid */
 static uint8_t
-btp2bt_uuid(const uint8_t *uuid, uint8_t len,
-            ble_uuid_any_t *bt_uuid)
+btp2bt_uuid(const uint8_t *uuid, uint8_t len, ble_uuid_any_t *bt_uuid)
 {
     uint16_t le16;
 
     switch (len) {
-    case 0x02: /* UUID 16 */
+    /* UUID 16 */
+    case 0x02:
         bt_uuid->u.type = BLE_UUID_TYPE_16;
         memcpy(&le16, uuid, sizeof(le16));
         BLE_UUID16(bt_uuid)->value = le16toh(le16);
         break;
-    case 0x10: /* UUID 128*/
+    /* UUID 128*/
+    case 0x10:
         bt_uuid->u.type = BLE_UUID_TYPE_128;
         memcpy(BLE_UUID128(bt_uuid)->value, uuid, 16);
         break;
@@ -79,7 +80,7 @@ gatt_buf_add(const void *data, size_t len)
     if (data) {
         memcpy(ptr, data, len);
     } else {
-        (void) memset(ptr, 0, len);
+        (void)memset(ptr, 0, len);
     }
 
     gatt_buf.len += len;
@@ -98,7 +99,7 @@ gatt_buf_reserve(size_t len)
 static void
 gatt_buf_clear(void)
 {
-    (void) memset(&gatt_buf, 0, sizeof(gatt_buf));
+    (void)memset(&gatt_buf, 0, sizeof(gatt_buf));
 }
 
 static void
@@ -160,8 +161,7 @@ fail:
 }
 
 static uint8_t
-exchange_mtu(const void *cmd, uint16_t cmd_len,
-             void *rsp, uint16_t *rsp_len)
+exchange_mtu(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_exchange_mtu_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -194,7 +194,7 @@ disc_prim_svcs_cb(uint16_t conn_handle,
     const ble_uuid_any_t *uuid;
     uint8_t uuid_length;
     struct os_mbuf *buf = os_msys_get(0, 0);
-    uint8_t opcode = (uint8_t) (int) arg;
+    uint8_t opcode = (uint8_t)(int) arg;
     uint8_t err = 0;
     int rc = 0;
 
@@ -224,8 +224,7 @@ disc_prim_svcs_cb(uint16_t conn_handle,
     rp->status = err;
     if (error->status != 0 && error->status != BLE_HS_EDONE) {
         rp->services_count = 0;
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         discover_destroy();
         goto free;
     }
@@ -234,14 +233,13 @@ disc_prim_svcs_cb(uint16_t conn_handle,
         rp->status = 0;
         rp->services_count = gatt_buf.cnt;
         os_mbuf_append(buf, gatt_buf.buf, gatt_buf.len);
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         discover_destroy();
         goto free;
     }
 
     uuid = &gatt_svc->uuid;
-    uuid_length = (uint8_t) (uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
+    uuid_length = (uint8_t)(uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
 
     service = gatt_buf_reserve(sizeof(*service) + uuid_length);
     if (!service) {
@@ -256,10 +254,10 @@ disc_prim_svcs_cb(uint16_t conn_handle,
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
         uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
+
         memcpy(service->uuid, &u16, uuid_length);
     } else {
-        memcpy(service->uuid, BLE_UUID128(uuid)->value,
-               uuid_length);
+        memcpy(service->uuid, BLE_UUID128(uuid)->value, uuid_length);
     }
 
     gatt_buf.cnt++;
@@ -285,7 +283,7 @@ disc_all_prim_svcs(const void *cmd, uint16_t cmd_len,
     }
 
     if (ble_gattc_disc_all_svcs(conn.conn_handle, disc_prim_svcs_cb,
-                                (void *) BTP_GATTC_DISC_ALL_PRIM_RP)) {
+                                (void *)BTP_GATTC_DISC_ALL_PRIM_RP)) {
         discover_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -294,8 +292,7 @@ disc_all_prim_svcs(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-disc_prim_uuid(const void *cmd, uint16_t cmd_len,
-               void *rsp, uint16_t *rsp_len)
+disc_prim_uuid(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_disc_prim_uuid_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -315,7 +312,7 @@ disc_prim_uuid(const void *cmd, uint16_t cmd_len,
 
     if (ble_gattc_disc_svc_by_uuid(conn.conn_handle,
                                    &uuid.u, disc_prim_svcs_cb,
-                                   (void *) BTP_GATTC_DISC_PRIM_UUID_RP)) {
+                                   (void *)BTP_GATTC_DISC_PRIM_UUID_RP)) {
         discover_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -331,7 +328,7 @@ find_included_cb(uint16_t conn_handle,
     struct btp_gattc_find_included_rp *rp;
     struct btp_gatt_included *included;
     const ble_uuid_any_t *uuid;
-    int service_handle = (int) arg;
+    int service_handle = (int)arg;
     uint8_t uuid_length;
     uint8_t err = 0;
     struct os_mbuf *buf = os_msys_get(0, 0);
@@ -384,7 +381,7 @@ find_included_cb(uint16_t conn_handle,
     }
 
     uuid = &gatt_svc->uuid;
-    uuid_length = (uint8_t) (uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
+    uuid_length = (uint8_t)(uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
 
     included = gatt_buf_reserve(sizeof(*included) + uuid_length);
     if (!included) {
@@ -401,10 +398,10 @@ find_included_cb(uint16_t conn_handle,
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
         uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
+
         memcpy(included->service.uuid, &u16, uuid_length);
     } else {
-        memcpy(included->service.uuid, BLE_UUID128(uuid)->value,
-               uuid_length);
+        memcpy(included->service.uuid, BLE_UUID128(uuid)->value, uuid_length);
     }
 
     gatt_buf.cnt++;
@@ -415,8 +412,7 @@ free:
 }
 
 static uint8_t
-find_included(const void *cmd, uint16_t cmd_len,
-              void *rsp, uint16_t *rsp_len)
+find_included(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_find_included_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -437,7 +433,7 @@ find_included(const void *cmd, uint16_t cmd_len,
 
     if (ble_gattc_find_inc_svcs(conn.conn_handle, start_handle, end_handle,
                                 find_included_cb,
-                                (void *) service_handle_arg)) {
+                                (void *)service_handle_arg)) {
         discover_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -454,7 +450,7 @@ disc_chrc_cb(uint16_t conn_handle,
     struct btp_gatt_characteristic *chrc;
     const ble_uuid_any_t *uuid;
     uint8_t uuid_length;
-    uint8_t opcode = (uint8_t) (int) arg;
+    uint8_t opcode = (uint8_t)(int) arg;
     uint8_t err = 0;
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
@@ -492,8 +488,7 @@ disc_chrc_cb(uint16_t conn_handle,
 
     if (error->status != 0 && error->status != BLE_HS_EDONE) {
         rp->characteristics_count = 0;
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         discover_destroy();
         goto free;
     }
@@ -502,14 +497,13 @@ disc_chrc_cb(uint16_t conn_handle,
         rp->status = 0;
         rp->characteristics_count = gatt_buf.cnt;
         os_mbuf_append(buf, gatt_buf.buf, gatt_buf.len);
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         discover_destroy();
         goto free;
     }
 
     uuid = &gatt_chr->uuid;
-    uuid_length = (uint8_t) (uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
+    uuid_length = (uint8_t)(uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
 
     chrc = gatt_buf_reserve(sizeof(*chrc) + uuid_length);
     if (!chrc) {
@@ -525,10 +519,10 @@ disc_chrc_cb(uint16_t conn_handle,
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
         uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
+
         memcpy(chrc->uuid, &u16, uuid_length);
     } else {
-        memcpy(chrc->uuid, BLE_UUID128(uuid)->value,
-               uuid_length);
+        memcpy(chrc->uuid, BLE_UUID128(uuid)->value, uuid_length);
     }
 
     gatt_buf.cnt++;
@@ -538,8 +532,7 @@ free:
 }
 
 static uint8_t
-disc_all_chrc(const void *cmd, uint16_t cmd_len,
-              void *rsp, uint16_t *rsp_len)
+disc_all_chrc(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_disc_all_chrc_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -561,7 +554,7 @@ disc_all_chrc(const void *cmd, uint16_t cmd_len,
                                  start_handle,
                                  end_handle,
                                  disc_chrc_cb,
-                                 (void *) BTP_GATTC_DISC_ALL_CHRC_RP);
+                                 (void *)BTP_GATTC_DISC_ALL_CHRC_RP);
     if (rc) {
         discover_destroy();
         return BTP_STATUS_FAILED;
@@ -571,8 +564,7 @@ disc_all_chrc(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-disc_chrc_uuid(const void *cmd, uint16_t cmd_len,
-               void *rsp, uint16_t *rsp_len)
+disc_chrc_uuid(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_disc_chrc_uuid_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -596,7 +588,7 @@ disc_chrc_uuid(const void *cmd, uint16_t cmd_len,
 
     rc = ble_gattc_disc_chrs_by_uuid(conn.conn_handle, start_handle,
                                      end_handle, &uuid.u, disc_chrc_cb,
-                                     (void *) BTP_GATTC_DISC_CHRC_UUID_RP);
+                                     (void *)BTP_GATTC_DISC_CHRC_UUID_RP);
     if (rc) {
         discover_destroy();
         return BTP_STATUS_FAILED;
@@ -666,7 +658,7 @@ disc_all_desc_cb(uint16_t conn_handle,
     }
 
     uuid = &gatt_dsc->uuid;
-    uuid_length = (uint8_t) (uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
+    uuid_length = (uint8_t)(uuid->u.type == BLE_UUID_TYPE_16 ? 2 : 16);
 
     dsc = gatt_buf_reserve(sizeof(*dsc) + uuid_length);
     if (!dsc) {
@@ -680,6 +672,7 @@ disc_all_desc_cb(uint16_t conn_handle,
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
         uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
+
         memcpy(dsc->uuid, &u16, uuid_length);
     } else {
         memcpy(dsc->uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -693,8 +686,7 @@ free:
 }
 
 static uint8_t
-disc_all_desc(const void *cmd, uint16_t cmd_len,
-              void *rsp, uint16_t *rsp_len)
+disc_all_desc(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_disc_all_desc_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -715,7 +707,7 @@ disc_all_desc(const void *cmd, uint16_t cmd_len,
                                  start_handle,
                                  end_handle,
                                  disc_all_desc_cb,
-                                 (void *) BTP_GATTC_DISC_ALL_DESC);
+                                 (void *)BTP_GATTC_DISC_ALL_DESC);
 
     SYS_LOG_DBG("rc=%d", rc);
 
@@ -734,7 +726,7 @@ read_cb(uint16_t conn_handle,
         void *arg)
 {
     struct btp_gattc_read_rp *rp;
-    uint8_t opcode = (uint8_t) (int) arg;
+    uint8_t opcode = (uint8_t)(int) arg;
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
     int rc = 0;
@@ -767,8 +759,7 @@ read_cb(uint16_t conn_handle,
     if (error->status != 0 && error->status != BLE_HS_EDONE) {
         rp->status = err;
         rp->data_length = 0;
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         read_destroy();
         goto free;
     }
@@ -782,8 +773,7 @@ read_cb(uint16_t conn_handle,
     rp->status = 0;
     rp->data_length = attr->om->om_len;
     os_mbuf_appendfrom(buf, attr->om, 0, os_mbuf_len(attr->om));
-    tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                 buf->om_data, buf->om_len);
+    tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
     read_destroy();
 free:
     os_mbuf_free_chain(buf);
@@ -791,8 +781,7 @@ free:
 }
 
 static uint8_t
-read(const void *cmd, uint16_t cmd_len,
-     void *rsp, uint16_t *rsp_len)
+read(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_read_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -809,7 +798,7 @@ read(const void *cmd, uint16_t cmd_len,
     read_destroy();
 
     if (ble_gattc_read(conn.conn_handle, le16toh(cp->handle),
-                       read_cb, (void *) BTP_GATTC_READ_RP)) {
+                       read_cb, (void *)BTP_GATTC_READ_RP)) {
         read_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -825,7 +814,7 @@ read_uuid_cb(uint16_t conn_handle,
 {
     struct btp_gattc_read_uuid_rp *rp;
     struct btp_gatt_read_uuid_chr *chr;
-    uint8_t opcode = (uint8_t) (int) arg;
+    uint8_t opcode = (uint8_t)(int) arg;
     uint8_t err = 0;
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
@@ -860,8 +849,7 @@ read_uuid_cb(uint16_t conn_handle,
 
     if (error->status != 0 && error->status != BLE_HS_EDONE) {
         rp->data_length = 0;
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         read_destroy();
         goto free;
     }
@@ -872,8 +860,7 @@ read_uuid_cb(uint16_t conn_handle,
         rp->status = 0;
         os_mbuf_append(buf, gatt_buf.buf, gatt_buf.len);
 
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         read_destroy();
         goto free;
     }
@@ -898,8 +885,7 @@ free:
 }
 
 static uint8_t
-read_uuid(const void *cmd, uint16_t cmd_len,
-          void *rsp, uint16_t *rsp_len)
+read_uuid(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_read_uuid_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -923,7 +909,7 @@ read_uuid(const void *cmd, uint16_t cmd_len,
     if (ble_gattc_read_by_uuid(conn.conn_handle,
                                le16toh(cp->start_handle),
                                le16toh(cp->end_handle), &uuid.u,
-                               read_uuid_cb, (void *) BTP_GATTC_READ_UUID_RP)) {
+                               read_uuid_cb, (void *)BTP_GATTC_READ_UUID_RP)) {
         read_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -972,8 +958,7 @@ read_long_cb(uint16_t conn_handle,
 
     if (error->status != 0 && error->status != BLE_HS_EDONE) {
         rp->data_length = 0;
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         read_destroy();
         goto free;
     }
@@ -982,8 +967,7 @@ read_long_cb(uint16_t conn_handle,
         rp->status = 0;
         rp->data_length = gatt_buf.len;
         os_mbuf_append(buf, gatt_buf.buf, gatt_buf.len);
-        tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                     buf->om_data, buf->om_len);
+        tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
         read_destroy();
         goto free;
     }
@@ -1002,8 +986,7 @@ free:
 }
 
 static uint8_t
-read_long(const void *cmd, uint16_t cmd_len,
-          void *rsp, uint16_t *rsp_len)
+read_long(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_read_long_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -1022,7 +1005,7 @@ read_long(const void *cmd, uint16_t cmd_len,
     if (ble_gattc_read_long(conn.conn_handle,
                             le16toh(cp->handle),
                             le16toh(cp->offset),
-                            read_long_cb, (void *) BTP_GATTC_READ_LONG_RP)) {
+                            read_long_cb, (void *)BTP_GATTC_READ_LONG_RP)) {
         read_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -1031,8 +1014,7 @@ read_long(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-read_multiple(const void *cmd, uint16_t cmd_len,
-              void *rsp, uint16_t *rsp_len)
+read_multiple(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_read_multiple_cmd *cp = cmd;
     uint16_t handles[cp->handles_count];
@@ -1057,7 +1039,7 @@ read_multiple(const void *cmd, uint16_t cmd_len,
                             handles,
                             cp->handles_count,
                             read_cb,
-                            (void *) BTP_GATTC_READ_MULTIPLE_RP)) {
+                            (void *)BTP_GATTC_READ_MULTIPLE_RP)) {
         read_destroy();
         return BTP_STATUS_FAILED;
     }
@@ -1101,7 +1083,7 @@ write_cb(uint16_t conn_handle, const struct ble_gatt_error *error,
 {
     struct btp_gattc_write_rp *rp;
     uint8_t err = 0;
-    uint8_t opcode = (uint8_t) (int) arg;
+    uint8_t opcode = (uint8_t)(int) arg;
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
     int rc = 0;
@@ -1131,16 +1113,14 @@ write_cb(uint16_t conn_handle, const struct ble_gatt_error *error,
     memcpy(&rp->address, &conn.peer_ota_addr, sizeof(rp->address));
 
     rp->status = err;
-    tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                 buf->om_data, buf->om_len);
+    tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
 free:
     os_mbuf_free_chain(buf);
     return rc;
 }
 
 static uint8_t
-write(const void *cmd, uint16_t cmd_len,
-      void *rsp, uint16_t *rsp_len)
+write(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_write_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -1160,7 +1140,7 @@ write(const void *cmd, uint16_t cmd_len,
 
     if (ble_gattc_write_flat(conn.conn_handle, le16toh(cp->handle),
                              cp->data, le16toh(cp->data_length),
-                             write_cb, (void *) BTP_GATTC_WRITE_RP)) {
+                             write_cb, (void *)BTP_GATTC_WRITE_RP)) {
         return BTP_STATUS_FAILED;
     }
 
@@ -1168,8 +1148,7 @@ write(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-write_long(const void *cmd, uint16_t cmd_len,
-           void *rsp, uint16_t *rsp_len)
+write_long(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_write_long_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -1199,7 +1178,7 @@ write_long(const void *cmd, uint16_t cmd_len,
                               le16toh(cp->handle),
                               le16toh(cp->offset),
                               om, write_cb,
-                              (void *) BTP_GATTC_WRITE_LONG_RP);
+                              (void *)BTP_GATTC_WRITE_LONG_RP);
     if (!rc) {
         return BTP_STATUS_SUCCESS;
     }
@@ -1255,8 +1234,7 @@ free:
 }
 
 static uint8_t
-reliable_write(const void *cmd, uint16_t cmd_len,
-               void *rsp, uint16_t *rsp_len)
+reliable_write(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gattc_reliable_write_cmd *cp = cmd;
     struct ble_gap_conn_desc conn;
@@ -1300,7 +1278,7 @@ subscribe_cb(uint16_t conn_handle,
 {
     struct btp_subscribe_rp *rp;
     uint8_t err = 0;
-    uint8_t opcode = (uint8_t) (int) arg;
+    uint8_t opcode = (uint8_t)(int) arg;
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
     int rc = 0;
@@ -1330,22 +1308,20 @@ subscribe_cb(uint16_t conn_handle,
     memcpy(&rp->address, &conn.peer_ota_addr, sizeof(rp->address));
 
     rp->status = err;
-    tester_event(BTP_SERVICE_ID_GATTC, opcode,
-                 buf->om_data, buf->om_len);
+    tester_event(BTP_SERVICE_ID_GATTC, opcode, buf->om_data, buf->om_len);
 free:
     os_mbuf_free_chain(buf);
     return rc;
 }
 
 static int
-enable_subscription(uint16_t conn_handle, uint16_t ccc_handle,
-                    uint16_t value)
+enable_subscription(uint16_t conn_handle, uint16_t ccc_handle, uint16_t value)
 {
     uint32_t opcode;
 
     SYS_LOG_DBG("");
 
-    opcode = (uint32_t) (value == 0x0001 ? BTP_GATTC_CFG_NOTIFY_RP
+    opcode = (uint32_t)(value == 0x0001 ? BTP_GATTC_CFG_NOTIFY_RP
                                          : BTP_GATTC_CFG_INDICATE_RP);
 
     if (ble_gattc_write_flat(conn_handle,
@@ -1353,7 +1329,7 @@ enable_subscription(uint16_t conn_handle, uint16_t ccc_handle,
                              &value,
                              sizeof(value),
                              subscribe_cb,
-                             (void *) opcode)) {
+                             (void *)opcode)) {
         return -EINVAL;
     }
 
@@ -1368,7 +1344,7 @@ disable_subscription(uint16_t conn_handle, uint16_t ccc_handle)
 
     SYS_LOG_DBG("");
 
-    opcode = (uint32_t) (value == 0x0001 ? BTP_GATTC_CFG_NOTIFY_RP
+    opcode = (uint32_t)(value == 0x0001 ? BTP_GATTC_CFG_NOTIFY_RP
                                          : BTP_GATTC_CFG_INDICATE_RP);
 
     if (ble_gattc_write_flat(conn_handle,
@@ -1376,7 +1352,7 @@ disable_subscription(uint16_t conn_handle, uint16_t ccc_handle)
                              &value,
                              sizeof(value),
                              subscribe_cb,
-                             (void *) opcode)) {
+                             (void *)opcode)) {
         return -EINVAL;
     }
 
@@ -1401,8 +1377,7 @@ config_subscription_notif(const void *cmd, uint16_t cmd_len,
     }
 
     if (cp->enable) {
-        if (enable_subscription(conn.conn_handle,
-                                ccc_handle, 0x0001) == 0) {
+        if (enable_subscription(conn.conn_handle, ccc_handle, 0x0001) == 0) {
             return BTP_STATUS_SUCCESS;
         }
 
@@ -1436,8 +1411,7 @@ config_subscription_ind(const void *cmd, uint16_t cmd_len,
     }
 
     if (cp->enable) {
-        if (enable_subscription(conn.conn_handle,
-                                ccc_handle, 0x0002) == 0) {
+        if (enable_subscription(conn.conn_handle, ccc_handle, 0x0002) == 0) {
             return BTP_STATUS_SUCCESS;
         }
 
@@ -1460,7 +1434,7 @@ read_var_cb(uint16_t conn_handle,
             uint8_t num_attrs,
             void *arg)
 {
-    struct btp_gattc_read_rp *rp = (void *) gatt_buf.buf;
+    struct btp_gattc_read_rp *rp = (void *)gatt_buf.buf;
     struct ble_gap_conn_desc conn;
     uint8_t rp_data_off = 0;
     struct ble_gatt_attr attrs[num_attrs];
@@ -1569,7 +1543,7 @@ tester_gattc_notify_rx_ev(uint16_t conn_handle, uint16_t attr_handle,
     }
 
     memcpy(&ev->address, &conn.peer_ota_addr, sizeof(ev->address));
-    ev->type = (uint8_t) (indication ? 0x02 : 0x01);
+    ev->type = (uint8_t)(indication ? 0x02 : 0x01);
     ev->handle = htole16(attr_handle);
     ev->data_length = htole16(os_mbuf_len(om));
     os_mbuf_appendfrom(buf, om, 0, os_mbuf_len(om));
