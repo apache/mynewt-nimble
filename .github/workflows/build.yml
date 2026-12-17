@@ -23,6 +23,7 @@ on:
   pull_request:
   schedule:
     - cron: '52 1 * * *'
+  workflow_dispatch:
 
 # New push to pull request cancels its in-progress run
 concurrency:
