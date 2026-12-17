@@ -261,7 +261,7 @@ broadcast_source_setup_v2(const void *cmd, uint16_t cmd_len, void *rsp,
     struct btp_bap_broadcast_source_setup_v2_rp *rp = rsp;
     struct ble_broadcast_update_params update_params = {
         .name = MYNEWT_VAL(BROADCASTER_BROADCAST_NAME),
-        .adv_instance = BROADCAST_ADV_INSTANCE,
+        .adv_instance = BTTESTER_PER_ADV_INSTANCE,
         .svc_data = NULL,
         .svc_data_len = 0,
     };
