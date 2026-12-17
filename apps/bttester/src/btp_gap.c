@@ -617,12 +617,13 @@ device_found(ble_addr_t *addr, int8_t rssi, uint8_t evtype,
 {
     struct btp_gap_device_found_ev *ev;
     void *adv_data;
+    uint8_t flags;
     ble_addr_t a;
 
     /* if General/Limited Discovery - parse Advertising data to get flags */
     if (!(discovery_flags & BTP_GAP_DISCOVERY_FLAG_LE_OBSERVE) &&
         (evtype != BLE_HCI_ADV_RPT_EVTYPE_SCAN_RSP)) {
-        uint8_t flags = get_ad_flags(data, len);
+        flags = get_ad_flags(data, len);
 
         /* ignore non-discoverable devices */
         if (!(flags & BLE_AD_DISCOV_MASK)) {
@@ -833,12 +834,13 @@ le_disconnected(struct ble_gap_conn_desc *conn, int reason)
 {
     struct btp_gap_device_disconnected_ev ev;
     ble_addr_t *addr = &conn->peer_ota_addr;
+#if MYNEWT_VAL(BTTESTER_CONN_RETRY)
+    int rc;
+#endif
 
     SYS_LOG_DBG("");
 
 #if MYNEWT_VAL(BTTESTER_CONN_RETRY)
-    int rc;
-
     if ((reason == BLE_HS_HCI_ERR(BLE_ERR_CONN_ESTABLISHMENT)) &&
         os_callout_queued(&connected_ev_co)) {
         if (connection_attempts < MYNEWT_VAL(BTTESTER_CONN_RETRY)) {
@@ -1497,12 +1499,13 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
 #if MYNEWT_VAL(BLE_PERIODIC_ADV_SYNC_TRANSFER)
     case BLE_GAP_EVENT_PERIODIC_TRANSFER:
         console_printf("Periodic transfer received:"
-                           "status=%d, sync_handle=%d, conn_handle=%d, service_data=%d, sid=%d addr=",
-                           event->periodic_transfer.status,
-                           event->periodic_transfer.sync_handle,
-                           event->periodic_transfer.conn_handle,
-                           event->periodic_transfer.service_data,
-                           event->periodic_transfer.sid);
+                       "status=%d, sync_handle=%d, conn_handle=%d, "
+                       "service_data=%d, sid=%d addr=",
+                       event->periodic_transfer.status,
+                       event->periodic_transfer.sync_handle,
+                       event->periodic_transfer.conn_handle,
+                       event->periodic_transfer.service_data,
+                       event->periodic_transfer.sid);
         print_addr(event->periodic_sync.adv_addr.val);
         console_printf(" adv_phy=%d, per_adv_itvl=%d, adv_clk_accuracy=%d\n",
                        event->periodic_transfer.adv_phy,
