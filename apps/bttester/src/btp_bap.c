@@ -23,7 +23,6 @@
 #include "syscfg/syscfg.h"
 #include <string.h>
 
-
 #if MYNEWT_VAL(BLE_ISO_BROADCAST_SOURCE)
 
 #include "btp/btp_bap.h"
@@ -57,8 +56,7 @@ static uint32_t sdu_interval;
 static struct ble_audio_base tester_base;
 
 static os_membuf_t bis_mem[
-    OS_MEMPOOL_SIZE(MYNEWT_VAL(BLE_ISO_MAX_BISES),
-                    sizeof(struct ble_audio_bis))
+    OS_MEMPOOL_SIZE(MYNEWT_VAL(BLE_ISO_MAX_BISES), sizeof(struct ble_audio_bis))
 ];
 static struct os_mempool bis_pool;
 
@@ -495,7 +493,7 @@ static const struct btp_handler handlers[] = {
      },
 };
 
-#define BROADCAST_SINK_PA_SYNC_TIMEOUT_DEFAULT  0x07D0
+#define BROADCAST_SINK_PA_SYNC_TIMEOUT_DEFAULT 0x07D0
 
 static int
 broadcast_sink_pa_sync_params_get(struct ble_gap_periodic_sync_params *params)
@@ -703,4 +701,3 @@ tester_unregister_bap(void)
 }
 
 #endif /* MYNEWT_VAL(BLE_ISO_BROADCAST_SOURCE) */
-
