@@ -143,14 +143,16 @@ static const struct ble_gatt_svc_def gatt_svr_inc_svcs[] = {
     {
         .type = BLE_GATT_SVC_TYPE_PRIMARY,
         .uuid = BLE_UUID16_DECLARE(PTS_INC_SVC),
-        .characteristics = (struct ble_gatt_chr_def[]) {{
-                                                            .uuid = PTS_UUID_DECLARE(PTS_CHR_READ_WRITE_ALT),
-                                                            .access_cb = gatt_svr_read_write_test,
-                                                            .flags = BLE_GATT_CHR_F_WRITE |
-                                                                     BLE_GATT_CHR_F_READ,
-                                                        }, {
-                                                            0,
-                                                        }},
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = PTS_UUID_DECLARE(PTS_CHR_READ_WRITE_ALT),
+                .access_cb = gatt_svr_read_write_test,
+                .flags = BLE_GATT_CHR_F_WRITE |
+                         BLE_GATT_CHR_F_READ,
+            }, {
+                0,
+            }
+        },
 
     },
 
@@ -176,23 +178,25 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
                 .access_cb = gatt_svr_read_write_test,
                 .flags = BLE_GATT_CHR_F_READ |
                          BLE_GATT_CHR_F_WRITE,
-                .descriptors = (struct ble_gatt_dsc_def[]) {{
-                                                                .uuid = PTS_UUID_DECLARE(PTS_DSC_READ_WRITE),
-                                                                .access_cb = gatt_svr_dsc_read_write_test,
-                                                                .att_flags = BLE_ATT_F_READ |
-                                                                             BLE_ATT_F_WRITE,
-                                                            }, {
-                                                                .uuid = PTS_UUID_DECLARE(PTS_LONG_DSC_READ_WRITE),
-                                                                .access_cb = gatt_svr_dsc_read_write_long_test,
-                                                                .att_flags = BLE_ATT_F_READ |
-                                                                             BLE_ATT_F_WRITE,
-                                                            }, {
-                                                                .uuid = PTS_UUID_DECLARE(PTS_DSC_READ),
-                                                                .access_cb = gatt_svr_dsc_read_test,
-                                                                .att_flags = BLE_ATT_F_READ,
-                                                            }, {
-                                                                0, /* No more descriptors in this characteristic */
-                                                            }}
+                .descriptors = (struct ble_gatt_dsc_def[]) {
+                    {
+                        .uuid = PTS_UUID_DECLARE(PTS_DSC_READ_WRITE),
+                        .access_cb = gatt_svr_dsc_read_write_test,
+                        .att_flags = BLE_ATT_F_READ |
+                                     BLE_ATT_F_WRITE,
+                    }, {
+                        .uuid = PTS_UUID_DECLARE(PTS_LONG_DSC_READ_WRITE),
+                        .access_cb = gatt_svr_dsc_read_write_long_test,
+                        .att_flags = BLE_ATT_F_READ |
+                                     BLE_ATT_F_WRITE,
+                    }, {
+                        .uuid = PTS_UUID_DECLARE(PTS_DSC_READ),
+                        .access_cb = gatt_svr_dsc_read_test,
+                        .att_flags = BLE_ATT_F_READ,
+                    }, {
+                        0, /* No more descriptors in this characteristic */
+                    }
+                }
             }, {
                 .uuid = PTS_UUID_DECLARE(PTS_CHR_WRITE_NO_RSP),
                 .access_cb = gatt_svr_write_no_rsp_test,
@@ -260,14 +264,16 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
     }, {
         .type = BLE_GATT_SVC_TYPE_PRIMARY,
         .uuid = PTS_UUID_DECLARE_ALT(PTS_SVC),
-        .characteristics = (struct ble_gatt_chr_def[]) {{
-                                                            .uuid = PTS_UUID_DECLARE_ALT(PTS_CHR_READ_WRITE),
-                                                            .access_cb = gatt_svr_read_write_test,
-                                                            .flags = BLE_GATT_CHR_F_WRITE |
-                                                                     BLE_GATT_CHR_F_READ,
-                                                        }, {
-                                                            0, /* No more characteristics in this service */
-                                                        }},
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = PTS_UUID_DECLARE_ALT(PTS_CHR_READ_WRITE),
+                .access_cb = gatt_svr_read_write_test,
+                .flags = BLE_GATT_CHR_F_WRITE |
+                         BLE_GATT_CHR_F_READ,
+            }, {
+                0, /* No more characteristics in this service */
+            }
+        },
     }, {
         0, /* No more services. */
     },
@@ -355,6 +361,7 @@ gatt_svr_read_write_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_short_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -385,6 +392,7 @@ gatt_svr_read_write_long_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_long_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -414,6 +422,7 @@ gatt_svr_read_write_auth_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -437,6 +446,7 @@ gatt_svr_read_write_author_test(uint16_t conn_handle, uint16_t attr_handle,
         } else if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
             return BLE_ATT_ERR_INSUFFICIENT_AUTHOR;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -466,6 +476,7 @@ gatt_svr_read_write_enc_test(uint16_t conn_handle, uint16_t attr_handle,
                                     &gatt_svr_pts_static_val, NULL);
             return rc;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -495,6 +506,7 @@ gatt_svr_dsc_read_write_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_short_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -524,6 +536,7 @@ gatt_svr_dsc_read_write_long_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_long_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -548,6 +561,7 @@ gatt_svr_dsc_read_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_long_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -577,6 +591,7 @@ gatt_svr_write_no_rsp_test(uint16_t conn_handle, uint16_t attr_handle,
                                 sizeof(gatt_svr_pts_static_short_val));
             return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -602,7 +617,7 @@ gatt_svr_rel_write_test(uint16_t conn_handle, uint16_t attr_handle,
                                     &gatt_svr_pts_static_val, NULL);
             return rc;
         }
-
+        /* fall through */
     default:
         assert(0);
         return BLE_ATT_ERR_UNLIKELY;
@@ -1092,6 +1107,7 @@ disc_prim_uuid_cb(uint16_t conn_handle,
     const ble_uuid_any_t *uuid;
     uint8_t uuid_length;
     uint8_t opcode = (uint8_t)(int) arg;
+    uint16_t u16;
 
     SYS_LOG_DBG("");
 
@@ -1123,8 +1139,7 @@ disc_prim_uuid_cb(uint16_t conn_handle,
     service->uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(service->uuid, &u16, uuid_length);
     } else {
         memcpy(service->uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -1146,6 +1161,7 @@ disc_all_desc_cb(uint16_t conn_handle,
     struct btp_gatt_descriptor *dsc;
     const ble_uuid_any_t *uuid;
     uint8_t uuid_length;
+    uint16_t u16;
 
     SYS_LOG_DBG("");
 
@@ -1178,8 +1194,7 @@ disc_all_desc_cb(uint16_t conn_handle,
     dsc->uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(dsc->uuid, &u16, uuid_length);
     } else {
         memcpy(dsc->uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -1263,6 +1278,7 @@ find_included_cb(uint16_t conn_handle,
     const ble_uuid_any_t *uuid;
     int service_handle = (int)arg;
     uint8_t uuid_length;
+    uint16_t u16;
 
     SYS_LOG_DBG("");
 
@@ -1298,8 +1314,7 @@ find_included_cb(uint16_t conn_handle,
     included->service.uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(included->service.uuid, &u16, uuid_length);
     } else {
         memcpy(included->service.uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -1320,6 +1335,7 @@ disc_chrc_cb(uint16_t conn_handle,
     const ble_uuid_any_t *uuid;
     uint8_t btp_opcode = (uint8_t)(int) arg;
     uint8_t uuid_length;
+    uint16_t u16;
 
     SYS_LOG_DBG("");
 
@@ -1352,8 +1368,7 @@ disc_chrc_cb(uint16_t conn_handle,
     chrc->uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(chrc->uuid, &u16, uuid_length);
     } else {
         memcpy(chrc->uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -1701,6 +1716,7 @@ get_attrs(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
     uint8_t count = 0;
     char str[BLE_UUID_STR_LEN];
     uint8_t status = BTP_STATUS_SUCCESS;
+    uint16_t uuid_val;
 
     SYS_LOG_DBG("");
 
@@ -1745,8 +1761,6 @@ get_attrs(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
         gatt_attr->permission = flags_hs2btp(entry->ha_flags);
 
         if (entry->ha_uuid->type == BLE_UUID_TYPE_16) {
-            uint16_t uuid_val;
-
             gatt_attr->type_length = 2;
             uuid_val = htole16(BLE_UUID16(entry->ha_uuid)->value);
             if (os_mbuf_append(buf, &uuid_val, sizeof(uuid_val))) {
