@@ -197,6 +197,7 @@ disc_prim_svcs_cb(uint16_t conn_handle,
     uint8_t opcode = (uint8_t)(int) arg;
     uint8_t err = 0;
     int rc = 0;
+    uint16_t u16;
 
     SYS_LOG_DBG("");
 
@@ -253,8 +254,7 @@ disc_prim_svcs_cb(uint16_t conn_handle,
     service->uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(service->uuid, &u16, uuid_length);
     } else {
         memcpy(service->uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -334,6 +334,7 @@ find_included_cb(uint16_t conn_handle,
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
     int rc = 0;
+    uint16_t u16;
 
     SYS_LOG_DBG("");
 
@@ -397,8 +398,7 @@ find_included_cb(uint16_t conn_handle,
     included->service.uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(included->service.uuid, &u16, uuid_length);
     } else {
         memcpy(included->service.uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -455,6 +455,7 @@ disc_chrc_cb(uint16_t conn_handle,
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
     int rc = 0;
+    uint16_t u16;
 
     SYS_LOG_DBG("status=%d", error->status);
 
@@ -518,8 +519,7 @@ disc_chrc_cb(uint16_t conn_handle,
     chrc->uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(chrc->uuid, &u16, uuid_length);
     } else {
         memcpy(chrc->uuid, BLE_UUID128(uuid)->value, uuid_length);
@@ -612,6 +612,7 @@ disc_all_desc_cb(uint16_t conn_handle,
     struct os_mbuf *buf = os_msys_get(0, 0);
     struct ble_gap_conn_desc conn;
     int rc = 0;
+    uint16_t u16;
 
     SYS_LOG_DBG("status=%d", error->status);
 
@@ -671,8 +672,7 @@ disc_all_desc_cb(uint16_t conn_handle,
     dsc->uuid_length = uuid_length;
 
     if (uuid->u.type == BLE_UUID_TYPE_16) {
-        uint16_t u16 = htole16(BLE_UUID16(uuid)->value);
-
+        u16 = htole16(BLE_UUID16(uuid)->value);
         memcpy(dsc->uuid, &u16, uuid_length);
     } else {
         memcpy(dsc->uuid, BLE_UUID128(uuid)->value, uuid_length);
