@@ -79,7 +79,6 @@ struct ble_ll_adv_sync {
     uint8_t ext_hdr_flags;
     uint8_t data_len;
     uint8_t payload_len;
-    uint8_t auxptr_zero;
 #if MYNEWT_VAL(BLE_LL_ISO_BROADCASTER)
     struct ble_ll_iso_big *big;
 #endif
@@ -170,6 +169,9 @@ struct ble_ll_adv_sm
     uint16_t periodic_channel_id;
     uint16_t periodic_event_cntr;
     uint16_t periodic_chain_event_cntr;
+    /* Last sent chain PDU had AuxPtr offset zero; written in ISR, keep it
+     * out of the bit-fields below */
+    uint8_t periodic_auxptr_zero;
     uint8_t periodic_adv_enabled : 1;
     uint8_t periodic_adv_active : 1;
     uint8_t periodic_sync_active : 1;
@@ -2220,7 +2222,7 @@ ble_ll_adv_sync_pdu_make(uint8_t *dptr, void *pducb_arg, uint8_t *hdr_byte)
                                     sync->start_time);
         }
 
-        sync->auxptr_zero = offset == 0;
+        advsm->periodic_auxptr_zero = offset == 0;
 
         ble_ll_adv_put_aux_ptr(SYNC_NEXT(advsm)->chan, advsm->sec_phy,
                                offset, dptr);
@@ -2471,9 +2473,9 @@ ble_ll_adv_periodic_schedule_first(struct ble_ll_adv_sm *advsm,
 
     advsm->periodic_sync_active = 1;
     advsm->periodic_sync_index = 0;
+    advsm->periodic_auxptr_zero = 0;
 
     sync = SYNC_CURRENT(advsm);
-    sync->auxptr_zero = 0;
 
     /* For first SYNC packet in chain we use separate CSA#2 state to maintain
      * freq hopping as advertised in SyncInfo
@@ -2605,11 +2607,11 @@ ble_ll_adv_periodic_schedule_next(struct ble_ll_adv_sm *advsm)
     /* Remove aux if previous one was already sent with zero offset or new one
      * is scheduled past advertising interval.
      */
-    if (sync->auxptr_zero ||
+    if (advsm->periodic_auxptr_zero ||
         (LL_TMR_GT(sch->end_time, advsm->padv_event_start +
                    ble_ll_tmr_u2t(advsm->padv_itvl_us)))) {
         STATS_INC(ble_ll_stats, periodic_chain_drop_event);
-        ble_ll_sched_rmv_elem(&sync->sch);
+        ble_ll_sched_rmv_elem(&sync_next->sch);
     }
 }
 
