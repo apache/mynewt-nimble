@@ -2459,6 +2459,7 @@ ble_ll_adv_periodic_schedule_first(struct ble_ll_adv_sm *advsm,
     struct ble_ll_sched_item *sch;
     uint32_t max_usecs;
     uint8_t chan;
+    os_sr_t sr;
     int rc;
 
     BLE_LL_ASSERT(!advsm->periodic_sync_active);
@@ -2470,6 +2471,17 @@ ble_ll_adv_periodic_schedule_first(struct ble_ll_adv_sm *advsm,
 
     sync = SYNC_CURRENT(advsm);
     sync->auxptr_zero = 0;
+
+    /* SyncInfo in AUX_ADV_IND is created in scheduler ISR from event counter
+     * and event start, update them at once.
+     */
+    OS_ENTER_CRITICAL(sr);
+    if (!first_pdu) {
+        advsm->periodic_event_cntr++;
+    }
+    ble_ll_tmr_anchor_event(&advsm->padv_anchor, &advsm->padv_event_start,
+                            &advsm->padv_event_start_rem_us);
+    OS_EXIT_CRITICAL(sr);
 
     /* For first SYNC packet in chain we use separate CSA#2 state to maintain
      * freq hopping as advertised in SyncInfo
@@ -2488,9 +2500,6 @@ ble_ll_adv_periodic_schedule_first(struct ble_ll_adv_sm *advsm,
     max_usecs = ble_ll_pdu_us(sync->payload_len, advsm->sec_phy);
 
     sch = &sync->sch;
-
-    ble_ll_tmr_anchor_event(&advsm->padv_anchor, &advsm->padv_event_start,
-                            &advsm->padv_event_start_rem_us);
 
     sch->start_time = advsm->padv_event_start - g_ble_ll_sched_offset_ticks;
     sch->remainder = advsm->padv_event_start_rem_us;
@@ -2619,7 +2628,6 @@ ble_ll_adv_sync_schedule(struct ble_ll_adv_sm *advsm, bool first_pdu)
 static void
 ble_ll_adv_reschedule_periodic_event(struct ble_ll_adv_sm *advsm)
 {
-    advsm->periodic_event_cntr++;
     advsm->padv_anchor.offset++;
 
     ble_ll_adv_sync_schedule(advsm, false);
