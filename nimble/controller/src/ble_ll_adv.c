@@ -68,7 +68,6 @@ struct ble_ll_adv_aux {
     uint8_t ext_hdr_flags;
     uint8_t data_len;
     uint8_t payload_len;
-    uint8_t auxptr_zero;
 };
 
 /* Scheduling data for sync PDUs */
@@ -144,6 +143,9 @@ struct ble_ll_adv_sm
     uint8_t aux_first_pdu : 1;
     uint8_t aux_not_scanned : 1;
     uint8_t aux_dropped : 1;
+    /* Last sent chain PDU had AuxPtr offset zero; written in ISR, keep it
+     * out of the bit-fields above */
+    uint8_t aux_auxptr_zero;
     struct ble_mbuf_hdr *rx_ble_hdr;
     struct os_mbuf **aux_data;
     struct ble_ll_adv_aux aux[2];
@@ -826,7 +828,7 @@ ble_ll_adv_aux_pdu_make(uint8_t *dptr, void *pducb_arg, uint8_t *hdr_byte)
             offset = ble_ll_tmr_t2u(AUX_NEXT(advsm)->start_time - aux->start_time);
         }
 
-        aux->auxptr_zero = offset == 0;
+        advsm->aux_auxptr_zero = offset == 0;
 
         ble_ll_adv_put_aux_ptr(AUX_NEXT(advsm)->chan, advsm->sec_phy,
                                offset, dptr);
@@ -1647,7 +1649,7 @@ ble_ll_adv_aux_schedule_next(struct ble_ll_adv_sm *advsm)
     /* Remove aux if previous one was already sent with zero offset or new one
      * is scheduled past advertising duration (if set).
      */
-    if (aux->auxptr_zero ||
+    if (advsm->aux_auxptr_zero ||
         (advsm->duration && LL_TMR_GT(aux_next->sch.end_time,
                                       advsm->adv_end_time))) {
         ble_ll_sched_rmv_elem(&aux_next->sch);
@@ -1670,9 +1672,9 @@ ble_ll_adv_aux_schedule_first(struct ble_ll_adv_sm *advsm)
     advsm->aux_first_pdu = 1;
     advsm->aux_not_scanned = 0;
     advsm->aux_dropped = 0;
+    advsm->aux_auxptr_zero = 0;
 
     aux = AUX_CURRENT(advsm);
-    aux->auxptr_zero = 0;
     ble_ll_adv_aux_calculate(advsm, aux, 0);
 
     /* Set end time to maximum time this schedule item may take */
