@@ -103,6 +103,19 @@ bttester_pipe_send(const uint8_t *data, int len)
     return 0;
 }
 
+int
+bttester_pipe_send_buf(struct os_mbuf *buf)
+{
+    struct os_mbuf *om;
+
+    for (om = buf; om; om = SLIST_NEXT(om, om_next)) {
+        SEGGER_RTT_Write((unsigned int)rtt_index_up, om->om_data,
+                         (unsigned int)om->om_len);
+    }
+
+    return 0;
+}
+
 void
 bttester_pipe_register(uint8_t *buf, size_t len, bttester_pipe_recv_cb cb)
 {
