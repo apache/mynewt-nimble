@@ -117,7 +117,7 @@ static void
 tester_l2cap_coc_recv(struct ble_l2cap_chan *chan, struct os_mbuf *sdu)
 {
     SYS_LOG_DBG("LE CoC SDU received, chan: 0x%08lx, data len %d",
-                (uint32_t) chan, OS_MBUF_PKTLEN(sdu));
+                (uint32_t)chan, OS_MBUF_PKTLEN(sdu));
 
     os_mbuf_free_chain(sdu);
     if (!hold_credit) {
@@ -132,8 +132,9 @@ static void
 recv_cb(uint16_t conn_handle, struct ble_l2cap_chan *chan,
         struct os_mbuf *buf, void *arg)
 {
-    struct btp_l2cap_data_received_ev *ev = (void *) recv_cb_buf;
+    struct btp_l2cap_data_received_ev *ev = (void *)recv_cb_buf;
     struct channel *channel = find_channel(chan);
+
     assert(channel != NULL);
 
     ev->chan_id = channel->chan_id;
@@ -173,7 +174,7 @@ reconfigured_ev(uint16_t conn_handle, struct ble_l2cap_chan *chan,
     ev.our_mps = chan_info->our_l2cap_mtu;
 
     tester_event(BTP_SERVICE_ID_L2CAP, BTP_L2CAP_EV_RECONFIGURED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -202,7 +203,7 @@ connected_cb(uint16_t conn_handle, struct ble_l2cap_chan *chan,
     }
 
     tester_event(BTP_SERVICE_ID_L2CAP, BTP_L2CAP_EV_CONNECTED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -234,17 +235,16 @@ disconnected_cb(uint16_t conn_handle, struct ble_l2cap_chan *chan,
     }
 
     tester_event(BTP_SERVICE_ID_L2CAP, BTP_L2CAP_EV_DISCONNECTED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static int
-accept_cb(uint16_t conn_handle, uint16_t peer_mtu,
-          struct ble_l2cap_chan *chan)
+accept_cb(uint16_t conn_handle, uint16_t peer_mtu, struct ble_l2cap_chan *chan)
 {
     struct os_mbuf *sdu_rx;
 
     SYS_LOG_DBG("LE CoC accepting, chan: 0x%08lx, peer_mtu %d",
-                (uint32_t) chan, peer_mtu);
+                (uint32_t)chan, peer_mtu);
 
     sdu_rx = os_mbuf_get_pkthdr(&sdu_os_mbuf_pool, 0);
     if (!sdu_rx) {
@@ -281,7 +281,7 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
                        "psm: 0x%02x, scid: 0x%04x, dcid: 0x%04x, "
                        "our_mps: %d, our_mtu: %d, peer_mps: %d, "
                        "peer_mtu: %d\n", event->connect.conn_handle,
-                       (uint32_t) event->connect.chan, chan_info.psm,
+                       (uint32_t)event->connect.chan, chan_info.psm,
                        chan_info.scid, chan_info.dcid,
                        chan_info.our_l2cap_mtu, chan_info.our_coc_mtu,
                        chan_info.peer_l2cap_mtu, chan_info.peer_coc_mtu);
@@ -291,19 +291,17 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
 
         return 0;
     case BLE_L2CAP_EVENT_COC_DISCONNECTED:
-        if (ble_l2cap_get_chan_info(event->disconnect.chan,
-                                    &chan_info)) {
+        if (ble_l2cap_get_chan_info(event->disconnect.chan, &chan_info)) {
             assert(0);
         }
         console_printf("LE CoC disconnected, chan: 0x%08lx\n",
-                       (uint32_t) event->disconnect.chan);
+                       (uint32_t)event->disconnect.chan);
 
         disconnected_cb(event->disconnect.conn_handle, event->disconnect.chan,
                         &chan_info, (uint8_t)event->connect.status, arg);
         return 0;
     case BLE_L2CAP_EVENT_COC_ACCEPT:
-        ble_l2cap_get_chan_info(event->accept.chan,
-                                &chan_info);
+        ble_l2cap_get_chan_info(event->accept.chan, &chan_info);
         if (chan_info.psm == 0x00F2) {
             /* TSPX_psm_authentication_required */
             ble_gap_conn_find(event->accept.conn_handle, &conn);
@@ -333,7 +331,7 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
 
         console_printf(
             "LE CoC accept, chan: 0x%08lx, handle: %u, sdu_size: %u\n",
-            (uint32_t) event->accept.chan,
+            (uint32_t)event->accept.chan,
             event->accept.conn_handle,
             event->accept.peer_sdu_size);
 
@@ -344,7 +342,7 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
     case BLE_L2CAP_EVENT_COC_DATA_RECEIVED:
         console_printf(
             "LE CoC data received, chan: 0x%08lx, handle: %u, sdu_len: %u\n",
-            (uint32_t) event->receive.chan,
+            (uint32_t)event->receive.chan,
             event->receive.conn_handle,
             OS_MBUF_PKTLEN(event->receive.sdu_rx));
 
@@ -354,7 +352,7 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
     case BLE_L2CAP_EVENT_COC_TX_UNSTALLED:
         console_printf(
             "LE CoC tx unstalled, chan: 0x%08lx, handle: %u, status: %d\n",
-            (uint32_t) event->tx_unstalled.chan,
+            (uint32_t)event->tx_unstalled.chan,
             event->tx_unstalled.conn_handle,
             event->tx_unstalled.status);
 
@@ -372,13 +370,12 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
 
         return 0;
     case BLE_L2CAP_EVENT_COC_RECONFIG_COMPLETED:
-        if (ble_l2cap_get_chan_info(event->reconfigured.chan,
-                                    &chan_info)) {
+        if (ble_l2cap_get_chan_info(event->reconfigured.chan, &chan_info)) {
             assert(0);
         }
         console_printf("LE CoC reconfigure completed status 0x%02x, "
                        "chan: 0x%08lx\n", event->reconfigured.status,
-                       (uint32_t) event->reconfigured.chan);
+                       (uint32_t)event->reconfigured.chan);
 
         if (event->reconfigured.status == 0) {
             console_printf("\t our_mps: %d our_mtu %d\n",
@@ -391,13 +388,12 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
                         event->reconfigured.status);
         return 0;
     case BLE_L2CAP_EVENT_COC_PEER_RECONFIGURED:
-        if (ble_l2cap_get_chan_info(event->reconfigured.chan,
-                                    &chan_info)) {
+        if (ble_l2cap_get_chan_info(event->reconfigured.chan, &chan_info)) {
             assert(0);
         }
         console_printf("LE CoC peer reconfigured status 0x%02x, "
                        "chan: 0x%08lx\n", event->reconfigured.status,
-                       (uint32_t) event->reconfigured.chan);
+                       (uint32_t)event->reconfigured.chan);
 
         if (event->reconfigured.status == 0) {
             console_printf("\t peer_mps: %d peer_mtu %d\n",
@@ -416,8 +412,7 @@ tester_l2cap_event(struct ble_l2cap_event *event, void *arg)
 }
 
 static uint8_t
-connect(const void *cmd, uint16_t cmd_len,
-                       void *rsp, uint16_t *rsp_len)
+connect(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_l2cap_connect_cmd *cp = cmd;
     struct btp_l2cap_connect_rp *rp = rsp;
@@ -431,6 +426,7 @@ connect(const void *cmd, uint16_t cmd_len,
     int i, j;
     uint8_t status = BTP_STATUS_SUCCESS;
     bool ecfc = cp->options & BTP_L2CAP_CONNECT_OPT_ECFC;
+
     hold_credit = cp->options & BTP_L2CAP_CONNECT_OPT_HOLD_CREDIT;
 
     SYS_LOG_DBG("connect: type: %d addr: %s",
@@ -506,8 +502,7 @@ done:
 }
 
 static uint8_t
-disconnect(const void *cmd, uint16_t cmd_len,
-           void *rsp, uint16_t *rsp_len)
+disconnect(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_l2cap_disconnect_cmd *cp = cmd;
     struct channel *chan;
@@ -531,8 +526,7 @@ disconnect(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-send_data(const void *cmd, uint16_t cmd_len,
-          void *rsp, uint16_t *rsp_len)
+send_data(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_l2cap_send_data_cmd *cp = cmd;
     struct channel *chan;
@@ -595,8 +589,7 @@ fail:
 }
 
 static uint8_t
-listen(const void *cmd, uint16_t cmd_len,
-       void *rsp, uint16_t *rsp_len)
+listen(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_l2cap_listen_cmd *cp = cmd;
     uint16_t mtu = htole16(cp->mtu);
@@ -627,8 +620,7 @@ listen(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-credits(const void *cmd, uint16_t cmd_len,
-        void *rsp, uint16_t *rsp_len)
+credits(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_l2cap_credits_cmd *cp = cmd;
     struct channel *chan;
@@ -659,8 +651,7 @@ credits(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-reconfigure(const void *cmd, uint16_t cmd_len,
-            void *rsp, uint16_t *rsp_len)
+reconfigure(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_l2cap_reconfigure_cmd *cp = cmd;
     uint16_t mtu = le16toh(cp->mtu);

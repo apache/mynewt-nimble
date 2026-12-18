@@ -149,8 +149,7 @@ static struct ble_gap_adv_params adv_params = {
 #endif
 
 static uint8_t
-controller_info(const void *cmd, uint16_t cmd_len,
-                void *rsp, uint16_t *rsp_len)
+controller_info(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     struct btp_gap_read_controller_info_rp *rp = rsp;
     uint32_t supported_settings = 0;
@@ -234,8 +233,7 @@ controller_info(const void *cmd, uint16_t cmd_len,
 static uint8_t ad_flags = BLE_HS_ADV_F_BREDR_UNSUP;
 
 static uint8_t
-set_connectable(const void *cmd, uint16_t cmd_len,
-                void *rsp, uint16_t *rsp_len)
+set_connectable(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_set_connectable_cmd *cp = cmd;
     struct btp_gap_set_connectable_rp *rp = rsp;
@@ -312,8 +310,7 @@ set_discoverable(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-set_bondable(const void *cmd, uint16_t cmd_len,
-             void *rsp, uint16_t *rsp_len)
+set_bondable(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_set_bondable_cmd *cp = cmd;
     struct btp_gap_set_bondable_rp *rp = rsp;
@@ -347,8 +344,7 @@ set_ad(const struct adv_data *ad_data, size_t ad_len,
         buf[(*buf_len)++] = ad_data[i].data_len + 1;
         buf[(*buf_len)++] = ad_data[i].type;
 
-        memcpy(&buf[*buf_len], ad_data[i].data,
-               ad_data[i].data_len);
+        memcpy(&buf[*buf_len], ad_data[i].data, ad_data[i].data_len);
         *buf_len += ad_data[i].data_len;
     }
 
@@ -589,11 +585,11 @@ static uint8_t discovery_flags;
 static struct os_mbuf *adv_buf;
 
 static void
-store_adv(const ble_addr_t *addr, int8_t rssi,
-          const uint8_t *data, uint8_t len)
+store_adv(const ble_addr_t *addr, int8_t rssi, const uint8_t *data, uint8_t len)
 {
     struct btp_gap_device_found_ev *ev;
     void *adv_data;
+
     /* cleanup */
     tester_mbuf_reset(adv_buf);
 
@@ -621,12 +617,13 @@ device_found(ble_addr_t *addr, int8_t rssi, uint8_t evtype,
 {
     struct btp_gap_device_found_ev *ev;
     void *adv_data;
+    uint8_t flags;
     ble_addr_t a;
 
     /* if General/Limited Discovery - parse Advertising data to get flags */
     if (!(discovery_flags & BTP_GAP_DISCOVERY_FLAG_LE_OBSERVE) &&
         (evtype != BLE_HCI_ADV_RPT_EVTYPE_SCAN_RSP)) {
-        uint8_t flags = get_ad_flags(data, len);
+        flags = get_ad_flags(data, len);
 
         /* ignore non-discoverable devices */
         if (!(flags & BLE_AD_DISCOV_MASK)) {
@@ -650,7 +647,7 @@ device_found(ble_addr_t *addr, int8_t rssi, uint8_t evtype,
             return;
         }
 
-        ev = (void *) adv_buf->om_data;
+        ev = (void *)adv_buf->om_data;
         memcpy(&a, &ev->address, sizeof(a));
 
         /*
@@ -712,8 +709,7 @@ discovery_cb(struct ble_gap_event *event, void *arg)
 }
 
 static uint8_t
-start_discovery(const void *cmd, uint16_t cmd_len,
-                void *rsp, uint16_t *rsp_len)
+start_discovery(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_start_discovery_cmd *cp = cmd;
     struct ble_gap_disc_params params = {0};
@@ -741,8 +737,7 @@ start_discovery(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-stop_discovery(const void *cmd, uint16_t cmd_len,
-               void *rsp, uint16_t *rsp_len)
+stop_discovery(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     SYS_LOG_DBG("");
 
@@ -786,7 +781,7 @@ device_connected_ev_send(struct os_event *ev)
 
     SYS_LOG_DBG("");
 
-    rc = gap_conn_find_by_addr((ble_addr_t *) &connected_ev, &desc);
+    rc = gap_conn_find_by_addr((ble_addr_t *)&connected_ev, &desc);
     if (rc) {
         tester_rsp(BTP_SERVICE_ID_GAP, BTP_GAP_EV_DEVICE_CONNECTED,
                    BTP_STATUS_FAILED);
@@ -794,7 +789,7 @@ device_connected_ev_send(struct os_event *ev)
     }
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_DEVICE_CONNECTED,
-                 (uint8_t *) &connected_ev, sizeof(connected_ev));
+                 (uint8_t *)&connected_ev, sizeof(connected_ev));
 
     periph_privacy(desc);
 }
@@ -826,11 +821,10 @@ le_connected(uint16_t conn_handle, int status)
 
 #if MYNEWT_VAL(BTTESTER_CONN_RETRY)
     os_callout_reset(&connected_ev_co,
-             os_time_ms_to_ticks32(
-                 CONNECTED_EV_DELAY_MS(desc.conn_itvl)));
+             os_time_ms_to_ticks32(CONNECTED_EV_DELAY_MS(desc.conn_itvl)));
 #else
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_DEVICE_CONNECTED,
-                 (uint8_t *) &connected_ev,
+                 (uint8_t *)&connected_ev,
                  sizeof(connected_ev));
 #endif
 }
@@ -840,12 +834,13 @@ le_disconnected(struct ble_gap_conn_desc *conn, int reason)
 {
     struct btp_gap_device_disconnected_ev ev;
     ble_addr_t *addr = &conn->peer_ota_addr;
+#if MYNEWT_VAL(BTTESTER_CONN_RETRY)
+    int rc;
+#endif
 
     SYS_LOG_DBG("");
 
 #if MYNEWT_VAL(BTTESTER_CONN_RETRY)
-    int rc;
-
     if ((reason == BLE_HS_HCI_ERR(BLE_ERR_CONN_ESTABLISHMENT)) &&
         os_callout_queued(&connected_ev_co)) {
         if (connection_attempts < MYNEWT_VAL(BTTESTER_CONN_RETRY)) {
@@ -873,7 +868,7 @@ le_disconnected(struct ble_gap_conn_desc *conn, int reason)
     memcpy(&ev.address, addr, sizeof(ev.address));
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_DEVICE_DISCONNECTED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -928,7 +923,7 @@ auth_passkey_display(uint16_t conn_handle, unsigned int passkey)
     ev.passkey = htole32(pk.passkey);
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_PASSKEY_DISPLAY,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -951,7 +946,7 @@ auth_passkey_entry(uint16_t conn_handle)
     memcpy(&ev.address, addr, sizeof(ev.address));
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_PASSKEY_ENTRY_REQ,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -975,7 +970,7 @@ auth_passkey_numcmp(uint16_t conn_handle, unsigned int passkey)
     ev.passkey = htole32(passkey);
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_PASSKEY_CONFIRM_REQ,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1002,8 +997,7 @@ auth_passkey_oob_sc(uint16_t conn_handle)
 }
 
 static void
-le_passkey_action(uint16_t conn_handle,
-                  struct ble_gap_passkey_params *params)
+le_passkey_action(uint16_t conn_handle, struct ble_gap_passkey_params *params)
 {
     SYS_LOG_DBG("");
 
@@ -1017,12 +1011,10 @@ le_passkey_action(uint16_t conn_handle,
         auth_passkey_entry(conn_handle);
         break;
     case BLE_SM_IOACT_DISP:
-        auth_passkey_display(conn_handle,
-                             params->numcmp);
+        auth_passkey_display(conn_handle, params->numcmp);
         break;
     case BLE_SM_IOACT_NUMCMP:
-        auth_passkey_numcmp(conn_handle,
-                            params->numcmp);
+        auth_passkey_numcmp(conn_handle, params->numcmp);
         break;
     case BLE_SM_IOACT_OOB_SC:
         auth_passkey_oob_sc(conn_handle);
@@ -1052,7 +1044,7 @@ le_identity_resolved(uint16_t conn_handle)
            sizeof(ev.identity_address));
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_IDENTITY_RESOLVED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1074,7 +1066,7 @@ le_pairing_failed(uint16_t conn_handle, int reason)
     ev.reason = reason;
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_SEC_PAIRING_FAILED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1091,7 +1083,7 @@ le_conn_param_update(struct ble_gap_conn_desc *desc)
     ev.supervision_timeout = desc->supervision_timeout;
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_CONN_PARAM_UPDATE,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1101,7 +1093,7 @@ le_encryption_changed(struct ble_gap_conn_desc *desc)
 
     SYS_LOG_DBG("");
 
-    encrypted = (bool) desc->sec_state.encrypted;
+    encrypted = (bool)desc->sec_state.encrypted;
 
     memcpy(&ev.address, &desc->peer_ota_addr, sizeof(ev.address));
     ev.level = BTP_GAP_SEC_LEVEL_NO_SECURITY;
@@ -1119,7 +1111,7 @@ le_encryption_changed(struct ble_gap_conn_desc *desc)
     }
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_SEC_LEVEL_CHANGED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1134,7 +1126,7 @@ bond_lost(uint16_t conn_handle)
 
     memcpy(&ev.address, &desc.peer_id_addr, sizeof(ev.address));
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_BOND_LOST,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 #if MYNEWT_VAL(BLE_PERIODIC_ADV)
@@ -1148,7 +1140,7 @@ sync_established(struct ble_gap_event *event)
     ev.peer_addr = event->periodic_sync.adv_addr;
 
     tester_event(BTP_SERVICE_ID_GAP, GAP_EV_PERIODIC_SYNC_ESTABLISHED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1160,7 +1152,7 @@ sync_lost(struct ble_gap_event *event)
     ev.sync_handle = event->periodic_sync_lost.sync_handle;
 
     tester_event(BTP_SERVICE_ID_GAP, GAP_EV_PERIODIC_SYNC_LOST,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static void
@@ -1178,7 +1170,7 @@ periodic_report(struct ble_gap_event *event)
            event->periodic_report.data_length);
 
     tester_event(BTP_SERVICE_ID_GAP, GAP_EV_PERIODIC_REPORT,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 #endif
 
@@ -1200,7 +1192,7 @@ periodic_transfer_received(struct ble_gap_event *event)
     ev.peer_addr = desc.peer_id_addr;
 
     tester_event(BTP_SERVICE_ID_GAP, GAP_EV_PERIODIC_TRANSFER_RECEIVED,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 #endif
 
@@ -1271,8 +1263,7 @@ print_conn_desc(const struct ble_gap_conn_desc *desc)
     console_printf("handle=%d our_ota_addr_type=%d our_ota_addr=",
                    desc->conn_handle, desc->our_ota_addr.type);
     print_addr(desc->our_ota_addr.val);
-    console_printf(" our_id_addr_type=%d our_id_addr=",
-                   desc->our_id_addr.type);
+    console_printf(" our_id_addr_type=%d our_id_addr=", desc->our_id_addr.type);
     print_addr(desc->our_id_addr.val);
     console_printf(" peer_ota_addr_type=%d peer_ota_addr=",
                    desc->peer_ota_addr.type);
@@ -1299,7 +1290,7 @@ adv_complete(void)
     ev.current_settings = htole32(current_settings);
 
     tester_event(BTP_SERVICE_ID_GAP, BTP_GAP_EV_NEW_SETTINGS,
-                 (uint8_t *) &ev, sizeof(ev));
+                 (uint8_t *)&ev, sizeof(ev));
 }
 
 static int
@@ -1328,15 +1319,12 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
             adv_complete();
         }
 
-        le_connected(event->connect.conn_handle,
-                     event->connect.status);
+        le_connected(event->connect.conn_handle, event->connect.status);
         break;
     case BLE_GAP_EVENT_DISCONNECT:
-        console_printf("disconnect; reason=%d ",
-                       event->disconnect.reason);
+        console_printf("disconnect; reason=%d ", event->disconnect.reason);
         print_conn_desc(&event->disconnect.conn);
-        le_disconnected(&event->disconnect.conn,
-                        event->disconnect.reason);
+        le_disconnected(&event->disconnect.conn, event->disconnect.reason);
         break;
     case BLE_GAP_EVENT_ENC_CHANGE:
         console_printf("encryption change event; status=%d ",
@@ -1355,11 +1343,10 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
                        event->passkey.params.action);
         if (event->passkey.params.action == BLE_SM_IOACT_NUMCMP) {
             console_printf(" numcmp=%lu",
-                           (unsigned long) event->passkey.params.numcmp);
+                           (unsigned long)event->passkey.params.numcmp);
         }
         console_printf("\n");
-        le_passkey_action(event->passkey.conn_handle,
-                          &event->passkey.params);
+        le_passkey_action(event->passkey.conn_handle, &event->passkey.params);
         break;
     case BLE_GAP_EVENT_IDENTITY_RESOLVED:
         console_printf("identity resolved ");
@@ -1459,8 +1446,7 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
             == REJECT_INTERVAL_MIN &&
             event->conn_update_req.peer_params->itvl_max
             == REJECT_INTERVAL_MAX &&
-            event->conn_update_req.peer_params->latency == REJECT_LATENCY
-            &&
+            event->conn_update_req.peer_params->latency == REJECT_LATENCY &&
             event->conn_update_req.peer_params->supervision_timeout
             == REJECT_SUPERVISION_TIMEOUT) {
             return EINVAL;
@@ -1513,12 +1499,13 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
 #if MYNEWT_VAL(BLE_PERIODIC_ADV_SYNC_TRANSFER)
     case BLE_GAP_EVENT_PERIODIC_TRANSFER:
         console_printf("Periodic transfer received:"
-                           "status=%d, sync_handle=%d, conn_handle=%d, service_data=%d, sid=%d addr=",
-                           event->periodic_transfer.status,
-                           event->periodic_transfer.sync_handle,
-                           event->periodic_transfer.conn_handle,
-                           event->periodic_transfer.service_data,
-                           event->periodic_transfer.sid);
+                       "status=%d, sync_handle=%d, conn_handle=%d, "
+                       "service_data=%d, sid=%d addr=",
+                       event->periodic_transfer.status,
+                       event->periodic_transfer.sync_handle,
+                       event->periodic_transfer.conn_handle,
+                       event->periodic_transfer.service_data,
+                       event->periodic_transfer.sid);
         print_addr(event->periodic_sync.adv_addr.val);
         console_printf(" adv_phy=%d, per_adv_itvl=%d, adv_clk_accuracy=%d\n",
                        event->periodic_transfer.adv_phy,
@@ -1548,8 +1535,7 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
 }
 
 static uint8_t
-connect(const void *cmd, uint16_t cmd_len,
-        void *rsp, uint16_t *rsp_len)
+connect(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_connect_cmd *cp = cmd;
 
@@ -1570,8 +1556,7 @@ connect(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-disconnect(const void *cmd, uint16_t cmd_len,
-           void *rsp, uint16_t *rsp_len)
+disconnect(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_disconnect_cmd *cp = cmd;
     struct ble_gap_conn_desc desc;
@@ -1592,8 +1577,7 @@ disconnect(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-set_io_cap(const void *cmd, uint16_t cmd_len,
-           void *rsp, uint16_t *rsp_len)
+set_io_cap(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_set_io_cap_cmd *cp = cmd;
 
@@ -1628,8 +1612,7 @@ set_io_cap(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-pair(const void *cmd, uint16_t cmd_len,
-     void *rsp, uint16_t *rsp_len)
+pair(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_pair_cmd *cp = cmd;
     struct ble_gap_conn_desc desc;
@@ -1651,8 +1634,7 @@ pair(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-unpair(const void *cmd, uint16_t cmd_len,
-       void *rsp, uint16_t *rsp_len)
+unpair(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_unpair_cmd *cp = cmd;
     int err;
@@ -1664,8 +1646,7 @@ unpair(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-passkey_entry(const void *cmd, uint16_t cmd_len,
-              void *rsp, uint16_t *rsp_len)
+passkey_entry(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_passkey_entry_cmd *cp = cmd;
     struct ble_gap_conn_desc desc;
@@ -1691,8 +1672,7 @@ passkey_entry(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-passkey_confirm(const void *cmd, uint16_t cmd_len,
-                void *rsp, uint16_t *rsp_len)
+passkey_confirm(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_passkey_confirm_cmd *cp = cmd;
     struct ble_gap_conn_desc desc;
@@ -1796,8 +1776,7 @@ conn_param_update_slave(uint16_t conn_handle,
     params.slave_latency = cmd->conn_latency;
     params.timeout_multiplier = cmd->supervision_timeout;
 
-    rc = ble_l2cap_sig_update(conn_handle, &params,
-                              conn_param_update_cb, NULL);
+    rc = ble_l2cap_sig_update(conn_handle, &params, conn_param_update_cb, NULL);
     if (rc) {
         SYS_LOG_ERR("Failed to send update params: rc=%d", rc);
     }
@@ -1834,7 +1813,7 @@ conn_param_update(struct os_event *ev)
 
     SYS_LOG_DBG("");
 
-    rc = gap_conn_find_by_addr((ble_addr_t *) &update_params, &desc);
+    rc = gap_conn_find_by_addr((ble_addr_t *)&update_params, &desc);
     if (rc) {
         goto rsp;
     }
@@ -1865,6 +1844,7 @@ conn_param_update_async(const void *cmd, uint16_t cmd_len,
                         void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_conn_param_update_cmd *cp = cmd;
+
     update_params = *cp;
 
     os_callout_reset(&update_params_co, 0);
@@ -1912,8 +1892,7 @@ set_oob_sc_remote_data(const void *cmd, uint16_t cmd_len,
 }
 
 static uint8_t
-set_mitm(const void *cmd, uint16_t cmd_len,
-         void *rsp, uint16_t *rsp_len)
+set_mitm(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
 {
     const struct btp_gap_set_mitm_cmd *cp = cmd;
 
