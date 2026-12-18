@@ -694,7 +694,7 @@ ble_ll_iso_read_tx_sync(const uint8_t *cmdbuf, uint8_t cmdlen, uint8_t *rspbuf,
 
     tx = conn->tx;
     if (tx == NULL) {
-        return BLE_ERR_UNSUPPORTED;
+        return BLE_ERR_CMD_DISALLOWED;
     }
 
     rsp->conn_handle = cmd->conn_handle;
