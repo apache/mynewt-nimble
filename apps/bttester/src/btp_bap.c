@@ -23,7 +23,6 @@
 #include "syscfg/syscfg.h"
 #include <string.h>
 
-
 #if MYNEWT_VAL(BLE_ISO_BROADCAST_SOURCE)
 
 #include "btp/btp_bap.h"
@@ -57,8 +56,7 @@ static uint32_t sdu_interval;
 static struct ble_audio_base tester_base;
 
 static os_membuf_t bis_mem[
-    OS_MEMPOOL_SIZE(MYNEWT_VAL(BLE_ISO_MAX_BISES),
-                    sizeof(struct ble_audio_bis))
+    OS_MEMPOOL_SIZE(MYNEWT_VAL(BLE_ISO_MAX_BISES), sizeof(struct ble_audio_bis))
 ];
 static struct os_mempool bis_pool;
 
@@ -91,7 +89,8 @@ audio_broadcast_event_cb(struct os_event *ev)
      *  we usually wait for new audio to arrive, and lose time to code it too.
      */
     while (os_cputime_ticks_to_usecs(os_cputime_get32()) - ev_start_time <
-           (sdu_interval));
+           (sdu_interval)) {
+    }
 
     os_callout_reset(&audio_broadcast_callout, 0);
 }
@@ -194,27 +193,7 @@ static uint8_t
 broadcast_source_setup(const void *cmd, uint16_t cmd_len, void *rsp,
                        uint16_t *rsp_len)
 {
-    int rc;
-
     const struct bap_broadcast_source_setup_cmd *source_config = cmd;
-
-    max_sdu = le16toh(source_config->max_sdu);
-    sdu_interval = get_le24(source_config->sdu_interval);
-
-    rc = base_create(source_config);
-    if (rc) {
-        return BTP_STATUS_FAILED;
-    }
-
-    big_params.sdu_interval = sdu_interval;
-    big_params.max_sdu = max_sdu;
-    big_params.max_transport_latency = le16toh(source_config->max_transport_lat);
-    big_params.rtn = source_config->rtn;
-    big_params.phy = BLE_HCI_LE_PHY_2M;
-    big_params.packing = 0;
-    big_params.framing = source_config->framing;
-    big_params.encryption = 0;
-
     struct ble_gap_periodic_adv_params periodic_params = {
         .itvl_min = 30,
         .itvl_max = 30,
@@ -241,6 +220,24 @@ broadcast_source_setup(const void *cmd, uint16_t cmd_len, void *rsp,
         .svc_data = NULL,
         .svc_data_len = 0,
     };
+    int rc;
+
+    max_sdu = le16toh(source_config->max_sdu);
+    sdu_interval = get_le24(source_config->sdu_interval);
+
+    rc = base_create(source_config);
+    if (rc) {
+        return BTP_STATUS_FAILED;
+    }
+
+    big_params.sdu_interval = sdu_interval;
+    big_params.max_sdu = max_sdu;
+    big_params.max_transport_latency = le16toh(source_config->max_transport_lat);
+    big_params.rtn = source_config->rtn;
+    big_params.phy = BLE_HCI_LE_PHY_2M;
+    big_params.packing = 0;
+    big_params.framing = source_config->framing;
+    big_params.encryption = 0;
 
     rc = ble_audio_broadcast_create(&create_params,
                                broadcast_destroy_fn,
@@ -495,7 +492,7 @@ static const struct btp_handler handlers[] = {
      },
 };
 
-#define BROADCAST_SINK_PA_SYNC_TIMEOUT_DEFAULT  0x07D0
+#define BROADCAST_SINK_PA_SYNC_TIMEOUT_DEFAULT 0x07D0
 
 static int
 broadcast_sink_pa_sync_params_get(struct ble_gap_periodic_sync_params *params)
@@ -644,6 +641,8 @@ scan_delegator_audio_event_handler(struct ble_audio_event *event, void *arg)
 uint8_t
 tester_init_bap(void)
 {
+    static struct ble_audio_event_listener broadcast_sink_listener;
+    static struct ble_audio_event_listener scan_delegator_listener;
     int rc;
 
     /* Make sure we have proper identity address set (public preferred) */
@@ -673,15 +672,11 @@ tester_init_bap(void)
         return BTP_STATUS_FAILED;
     }
 
-    static struct ble_audio_event_listener broadcast_sink_listener;
-
     rc = ble_audio_broadcast_sink_cb_set(broadcast_sink_action_fn, NULL);
     assert(rc == 0);
 
     rc = ble_audio_event_listener_register(&broadcast_sink_listener,
                                            broadcast_sink_audio_event_handler, NULL);
-
-    static struct ble_audio_event_listener scan_delegator_listener;
 
     rc = ble_audio_scan_delegator_action_fn_set(scan_delegator_action_fn, NULL);
     assert(rc == 0);
@@ -703,4 +698,3 @@ tester_unregister_bap(void)
 }
 
 #endif /* MYNEWT_VAL(BLE_ISO_BROADCAST_SOURCE) */
-
