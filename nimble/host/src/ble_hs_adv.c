@@ -599,11 +599,20 @@ ble_hs_adv_parse_one_field(struct ble_hs_adv_fields *adv_fields,
     if (src_len < 1) {
         return BLE_HS_EMSGSIZE;
     }
-    *total_len = src[0] + 1;
 
-    if (src_len < *total_len) {
+    /* The length octet must cover at least the type byte, and the whole
+     * field (one length octet plus src[0] following bytes) must fit within
+     * src. The comparison is done in a wider type so that "src[0] + 1"
+     * cannot overflow the uint8_t length when src[0] is 0xff.
+     */
+    if (src[0] < 1) {
+        return BLE_HS_EBADDATA;
+    }
+    if ((uint16_t)src_len < (uint16_t)src[0] + 1) {
         return BLE_HS_EMSGSIZE;
     }
+
+    *total_len = src[0] + 1;
 
     type = src[1];
     data = src + 2;
