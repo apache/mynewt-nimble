@@ -28,19 +28,19 @@
 
 /* MESH Service */
 /* commands */
-#define BTP_MESH_READ_SUPPORTED_COMMANDS    0x01
+#define BTP_MESH_READ_SUPPORTED_COMMANDS 0x01
 struct btp_mesh_read_supported_commands_rp {
     uint8_t data[0];
 } __packed;
 
-#define BTP_MESH_OUT_BLINK            BIT(0)
-#define BTP_MESH_OUT_BEEP            BIT(1)
-#define BTP_MESH_OUT_VIBRATE        BIT(2)
+#define BTP_MESH_OUT_BLINK                 BIT(0)
+#define BTP_MESH_OUT_BEEP                  BIT(1)
+#define BTP_MESH_OUT_VIBRATE               BIT(2)
 #define BTP_MESH_OUT_DISPLAY_NUMBER        BIT(3)
 #define BTP_MESH_OUT_DISPLAY_STRING        BIT(4)
 
-#define BTP_MESH_IN_PUSH            BIT(0)
-#define BTP_MESH_IN_TWIST            BIT(1)
+#define BTP_MESH_IN_PUSH                BIT(0)
+#define BTP_MESH_IN_TWIST               BIT(1)
 #define BTP_MESH_IN_ENTER_NUMBER        BIT(2)
 #define BTP_MESH_IN_ENTER_STRING        BIT(3)
 
@@ -66,12 +66,12 @@ struct btp_mesh_provision_node_cmd {
     uint8_t dev_key[16];
 } __packed;
 
-#define BTP_MESH_INIT            0x04
+#define BTP_MESH_INIT 0x04
 struct btp_mesh_init_cmd {
     uint8_t comp;
 } __packed;
 
-#define BTP_MESH_RESET            0x05
+#define BTP_MESH_RESET               0x05
 #define BTP_MESH_INPUT_NUMBER        0x06
 struct btp_mesh_input_number_cmd {
     uint32_t number;
@@ -88,7 +88,7 @@ struct btp_mesh_ivu_test_mode_cmd {
     uint8_t enable;
 } __packed;
 
-#define BTP_MESH_IVU_TOGGLE_STATE            0x09
+#define BTP_MESH_IVU_TOGGLE_STATE 0x09
 
 #define BTP_MESH_NET_SEND            0x0a
 struct btp_mesh_net_send_cmd {
@@ -110,7 +110,7 @@ struct btp_mesh_health_generate_faults_rp {
 
 #define BTP_MESH_HEALTH_CLEAR_FAULTS    0x0c
 
-#define BTP_MESH_LPN            0x0d
+#define BTP_MESH_LPN 0x0d
 struct btp_mesh_lpn_set_cmd {
     uint8_t enable;
 } __packed;
@@ -136,8 +136,8 @@ struct btp_mesh_lpn_unsubscribe_cmd {
     uint16_t address;
 } __packed;
 
-#define BTP_MESH_RPL_CLEAR            0x12
-#define BTP_MESH_PROXY_IDENTITY        0x13
+#define BTP_MESH_RPL_CLEAR              0x12
+#define BTP_MESH_PROXY_IDENTITY         0x13
 #define BTP_MESH_START                  0x78
 
 /* events */
@@ -162,8 +162,8 @@ struct btp_mesh_in_action_ev {
 #define BTP_MESH_EV_PROVISIONED        0x83
 
 #define BTP_MESH_PROV_BEARER_PB_ADV        0x00
-#define BTP_MESH_PROV_BEARER_PB_GATT    0x01
-#define BTP_MESH_EV_PROV_LINK_OPEN        0x84
+#define BTP_MESH_PROV_BEARER_PB_GATT       0x01
+#define BTP_MESH_EV_PROV_LINK_OPEN         0x84
 struct btp_mesh_prov_link_open_ev {
     uint8_t bearer;
 } __packed;
@@ -173,7 +173,7 @@ struct btp_mesh_prov_link_closed_ev {
     uint8_t bearer;
 } __packed;
 
-#define BTP_MESH_EV_NET_RECV        0x86
+#define BTP_MESH_EV_NET_RECV 0x86
 struct btp_mesh_net_recv_ev {
     uint8_t ttl;
     uint8_t ctl;

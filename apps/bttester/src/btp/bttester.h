@@ -34,7 +34,7 @@
 #include "os/os_mbuf.h"
 #include <sys/types.h>
 
-#define BIT(n)  (1UL << (n))
+#define BIT(n)                         (1UL << (n))
 
 /* BTP commands carry no advertising handle, so the tester uses fixed
  * advertising instances.
@@ -74,7 +74,6 @@ tester_clear_bit(uint8_t *addr, unsigned int bit)
 
     *p &= ~BIT(bit % 8);
 }
-
 
 void
 tester_init(void);
@@ -168,4 +167,3 @@ tester_unregister_pacs(void);
 #endif /* MYNEWT_VAL(BLE_AUDIO) */
 
 #endif /* __BTTESTER_H__ */
-

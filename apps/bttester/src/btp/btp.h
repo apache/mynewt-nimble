@@ -43,25 +43,25 @@
 #define BTP_INDEX             0x00
 
 #define BTP_SERVICE_ID_CORE    0
-#define BTP_SERVICE_ID_GAP    1
+#define BTP_SERVICE_ID_GAP     1
 #define BTP_SERVICE_ID_GATT    2
-#define BTP_SERVICE_ID_L2CAP    3
+#define BTP_SERVICE_ID_L2CAP   3
 #define BTP_SERVICE_ID_MESH    4
-#define BTP_SERVICE_ID_GATTC    6
-#define BTP_SERVICE_ID_PACS     12
+#define BTP_SERVICE_ID_GATTC   6
+#define BTP_SERVICE_ID_PACS    12
 #define BTP_SERVICE_ID_BAP     14
 
 #define BTP_SERVICE_ID_MAX    BTP_SERVICE_ID_BAP
 
-#define BTP_STATUS_SUCCESS    0x00
-#define BTP_STATUS_FAILED    0x01
+#define BTP_STATUS_SUCCESS        0x00
+#define BTP_STATUS_FAILED         0x01
 #define BTP_STATUS_UNKNOWN_CMD    0x02
-#define BTP_STATUS_NOT_READY    0x03
+#define BTP_STATUS_NOT_READY      0x03
 
 /* TODO indicate delay response, should be removed when all commands are
  * converted to cmd+status+ev pattern
  */
-#define BTP_STATUS_DELAY_REPLY	0xFF
+#define BTP_STATUS_DELAY_REPLY  0xFF
 
 #define SYS_LOG_DBG(fmt, ...) \
     if (MYNEWT_VAL(BTTESTER_DEBUG)) { \

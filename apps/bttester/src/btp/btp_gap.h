@@ -54,22 +54,22 @@ struct btp_gap_read_controller_index_list_rp {
     uint8_t index[0];
 } __packed;
 
-#define BTP_GAP_SETTINGS_POWERED        0
-#define BTP_GAP_SETTINGS_CONNECTABLE    1
-#define BTP_GAP_SETTINGS_FAST_CONNECTABLE    2
-#define BTP_GAP_SETTINGS_DISCOVERABLE    3
-#define BTP_GAP_SETTINGS_BONDABLE        4
-#define BTP_GAP_SETTINGS_LINK_SEC_3        5
-#define BTP_GAP_SETTINGS_SSP        6
-#define BTP_GAP_SETTINGS_BREDR        7
-#define BTP_GAP_SETTINGS_HS            8
-#define BTP_GAP_SETTINGS_LE            9
-#define BTP_GAP_SETTINGS_ADVERTISING    10
-#define BTP_GAP_SETTINGS_SC            11
-#define BTP_GAP_SETTINGS_DEBUG_KEYS        12
-#define BTP_GAP_SETTINGS_PRIVACY        13
+#define BTP_GAP_SETTINGS_POWERED              0
+#define BTP_GAP_SETTINGS_CONNECTABLE          1
+#define BTP_GAP_SETTINGS_FAST_CONNECTABLE     2
+#define BTP_GAP_SETTINGS_DISCOVERABLE         3
+#define BTP_GAP_SETTINGS_BONDABLE             4
+#define BTP_GAP_SETTINGS_LINK_SEC_3           5
+#define BTP_GAP_SETTINGS_SSP                  6
+#define BTP_GAP_SETTINGS_BREDR                7
+#define BTP_GAP_SETTINGS_HS                   8
+#define BTP_GAP_SETTINGS_LE                   9
+#define BTP_GAP_SETTINGS_ADVERTISING          10
+#define BTP_GAP_SETTINGS_SC                   11
+#define BTP_GAP_SETTINGS_DEBUG_KEYS           12
+#define BTP_GAP_SETTINGS_PRIVACY              13
 #define BTP_GAP_SETTINGS_CONTROLLER_CONFIG    14
-#define BTP_GAP_SETTINGS_STATIC_ADDRESS    15
+#define BTP_GAP_SETTINGS_STATIC_ADDRESS       15
 #define BTP_GAP_SETTINGS_EXTENDED_ADVERTISING 17
 #define BTP_GAP_SETTINGS_PERIODIC_ADVERTISING 18
 
@@ -153,9 +153,9 @@ struct btp_gap_stop_advertising_rp {
     uint32_t current_settings;
 } __packed;
 
-#define BTP_GAP_DISCOVERY_FLAG_LE            0x01
-#define BTP_GAP_DISCOVERY_FLAG_BREDR        0x02
-#define BTP_GAP_DISCOVERY_FLAG_LIMITED        0x04
+#define BTP_GAP_DISCOVERY_FLAG_LE                0x01
+#define BTP_GAP_DISCOVERY_FLAG_BREDR             0x02
+#define BTP_GAP_DISCOVERY_FLAG_LIMITED           0x04
 #define BTP_GAP_DISCOVERY_FLAG_LE_ACTIVE_SCAN    0x08
 #define BTP_GAP_DISCOVERY_FLAG_LE_OBSERVE        0x10
 
@@ -166,7 +166,7 @@ struct btp_gap_start_discovery_cmd {
 
 #define BTP_GAP_STOP_DISCOVERY        0x0d
 
-#define BTP_GAP_CONNECT            0x0e
+#define BTP_GAP_CONNECT 0x0e
 struct btp_gap_connect_cmd {
     ble_addr_t address;
     uint8_t own_addr_type;
@@ -178,9 +178,9 @@ struct btp_gap_disconnect_cmd {
 } __packed;
 
 #define BTP_GAP_IO_CAP_DISPLAY_ONLY        0
-#define BTP_GAP_IO_CAP_DISPLAY_YESNO    1
-#define BTP_GAP_IO_CAP_KEYBOARD_ONLY    2
-#define BTP_GAP_IO_CAP_NO_INPUT_OUTPUT    3
+#define BTP_GAP_IO_CAP_DISPLAY_YESNO       1
+#define BTP_GAP_IO_CAP_KEYBOARD_ONLY       2
+#define BTP_GAP_IO_CAP_NO_INPUT_OUTPUT     3
 #define BTP_GAP_IO_CAP_KEYBOARD_DISPLAY    4
 
 #define BTP_GAP_SET_IO_CAP            0x10
@@ -236,7 +236,7 @@ struct btp_gap_oob_legacy_set_data_cmd {
     uint8_t oob_data[16];
 } __packed;
 
-#define BTP_GAP_OOB_SC_GET_LOCAL_DATA        0x19
+#define BTP_GAP_OOB_SC_GET_LOCAL_DATA 0x19
 struct btp_gap_oob_sc_get_local_data_rp {
     uint8_t r[16];
     uint8_t c[16];
@@ -259,7 +259,7 @@ struct btp_gap_set_filter_accept_list_cmd {
     ble_addr_t addrs[];
 } __packed;
 
-#define GAP_SET_EXT_ADV    0x21
+#define GAP_SET_EXT_ADV 0x21
 struct btp_gap_set_ext_advertising_cmd {
     uint8_t setting;
 } __packed;
@@ -308,7 +308,7 @@ struct gap_periodic_adv_create_sync_cmd {
     uint8_t flags;
 } __packed;
 
-#define GAP_PADV_SYNC_TRANSFER_SET_INFO        0x27
+#define GAP_PADV_SYNC_TRANSFER_SET_INFO 0x27
 struct gap_periodic_adv_sync_transfer_set_info_cmd {
     ble_addr_t addr;
     uint16_t svc_data;
@@ -345,7 +345,7 @@ struct btp_gap_new_settings_ev {
     uint32_t current_settings;
 } __packed;
 
-#define BTP_GAP_DEVICE_FOUND_FLAG_RSSI    0x01
+#define BTP_GAP_DEVICE_FOUND_FLAG_RSSI  0x01
 #define BTP_GAP_DEVICE_FOUND_FLAG_AD    0x02
 #define BTP_GAP_DEVICE_FOUND_FLAG_SD    0x04
 
@@ -402,7 +402,7 @@ struct btp_gap_conn_param_update_ev {
     uint16_t supervision_timeout;
 } __packed;
 
-#define BTP_GAP_EV_SEC_LEVEL_CHANGED    0x89
+#define BTP_GAP_EV_SEC_LEVEL_CHANGED     0x89
 #define BTP_GAP_SEC_LEVEL_NO_SECURITY    1
 #define BTP_GAP_SEC_LEVEL_UNAUTH_ENC     2
 #define BTP_GAP_SEC_LEVEL_AUTH_ENC       3
