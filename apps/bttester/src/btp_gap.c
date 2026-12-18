@@ -1465,6 +1465,7 @@ gap_event_cb(struct ble_gap_event *event, void *arg)
             == REJECT_SUPERVISION_TIMEOUT) {
             return EINVAL;
         }
+        break;
     case BLE_GAP_EVENT_PAIRING_COMPLETE:
         console_printf("received pairing complete: "
                        "conn_handle=%d status=%d\n",
