@@ -22,6 +22,7 @@
 #include "ble_ll_priv.h"
 #include <controller/ble_ll.h>
 #include <controller/ble_ll_hci.h>
+#include <controller/ble_ll_iso_big.h>
 #include <controller/ble_ll_isoal.h>
 #include <controller/ble_ll_pdu.h>
 #include <controller/ble_ll_rfmgmt.h>
@@ -1673,12 +1674,24 @@ ble_ll_iso_big_sync_hci_terminate(const uint8_t *cmdbuf, uint8_t len,
     case 0:
         break;
     case -ENOENT:
+#if MYNEWT_VAL(BLE_LL_ISO_BROADCASTER)
+        /* Neither synchronized nor synchronizing to this BIG */
+        if (ble_ll_iso_big_is_handle(cmd->big_handle)) {
+            return BLE_ERR_CMD_DISALLOWED;
+        }
+#endif
         return BLE_ERR_UNK_ADV_INDENT;
     default:
         return BLE_ERR_UNSPECIFIED;
     }
 
     return 0;
+}
+
+bool
+ble_ll_iso_big_sync_is_handle(uint8_t big_handle)
+{
+    return big_ll_iso_big_find(big_handle) != NULL;
 }
 
 void

@@ -29,6 +29,7 @@
 #include <controller/ble_ll_hci.h>
 #include <controller/ble_ll_iso.h>
 #include <controller/ble_ll_iso_big.h>
+#include <controller/ble_ll_iso_big_sync.h>
 #include <controller/ble_ll_pdu.h>
 #include <controller/ble_ll_sched.h>
 #include <controller/ble_ll_scan.h>
@@ -1027,19 +1028,31 @@ ble_ll_iso_big_create(uint8_t big_handle, uint8_t adv_handle, uint8_t num_bis,
     return 0;
 }
 
-static int
-ble_ll_iso_big_terminate(uint8_t big_handle, uint8_t reason)
+static struct ble_ll_iso_big *
+ble_ll_iso_big_find(uint8_t big_handle)
 {
-    struct ble_ll_iso_big *big = NULL;
     unsigned idx;
+
+    /* Free BIGs have this handle */
+    if (big_handle == BIG_HANDLE_INVALID) {
+        return NULL;
+    }
 
     for (idx = 0; idx < BIG_POOL_SIZE; idx++) {
         if (big_pool[idx].handle == big_handle) {
-            big = &big_pool[idx];
-            break;
+            return &big_pool[idx];
         }
     }
 
+    return NULL;
+}
+
+static int
+ble_ll_iso_big_terminate(uint8_t big_handle, uint8_t reason)
+{
+    struct ble_ll_iso_big *big;
+
+    big = ble_ll_iso_big_find(big_handle);
     if (!big) {
         return -ENOENT;
     }
@@ -1348,12 +1361,24 @@ ble_ll_iso_big_hci_terminate(const uint8_t *cmdbuf, uint8_t len)
     case 0:
         break;
     case -ENOENT:
+#if MYNEWT_VAL(BLE_LL_ISO_BROADCAST_SYNC)
+        /* Not the Isochronous Broadcaster of this BIG */
+        if (ble_ll_iso_big_sync_is_handle(cmd->big_handle)) {
+            return BLE_ERR_CMD_DISALLOWED;
+        }
+#endif
         return BLE_ERR_UNK_ADV_INDENT;
     default:
         return BLE_ERR_UNSPECIFIED;
     }
 
     return 0;
+}
+
+bool
+ble_ll_iso_big_is_handle(uint8_t big_handle)
+{
+    return ble_ll_iso_big_find(big_handle) != NULL;
 }
 
 void
