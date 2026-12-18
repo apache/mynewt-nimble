@@ -1046,6 +1046,8 @@ ble_ll_iso_big_sync_event_sched_cb(struct ble_ll_sched_item *sch)
     struct ble_ll_iso_big *big = sch->cb_arg;
     struct ble_ll_iso_bis *bis;
     uint32_t timestamp;
+    uint32_t ticks;
+    uint8_t rem_us;
 #if MYNEWT_VAL(BLE_LL_PHY)
     uint8_t phy_mode;
 #endif
@@ -1088,8 +1090,12 @@ ble_ll_iso_big_sync_event_sched_cb(struct ble_ll_sched_item *sch)
 
     subevent_transition_set(big);
 
-    rc = ble_ll_iso_big_sync_rx_start(
-        big, sch->start_time + g_ble_ll_sched_offset_ticks, sch->remainder);
+    /* The 1st subevent of the 1st BIS synced, not BIS 1's at the anchor */
+    ticks = sch->start_time;
+    rem_us = sch->remainder;
+    ble_ll_tmr_add(&ticks, &rem_us, curr_subevent_offset_us(big));
+
+    rc = ble_ll_iso_big_sync_rx_start(big, ticks + g_ble_ll_sched_offset_ticks, rem_us);
     if (rc != 0) {
         goto done;
     }
