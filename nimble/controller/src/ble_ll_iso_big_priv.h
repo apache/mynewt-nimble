@@ -24,6 +24,7 @@
 #include <controller/ble_ll.h>
 #include <controller/ble_ll_iso.h>
 #include <controller/ble_ll_sched.h>
+#include <controller/ble_ll_tmr.h>
 #include <sys/queue.h>
 
 #ifdef __cplusplus
@@ -110,13 +111,11 @@ struct ble_ll_iso_big {
     uint32_t transport_latency_us;
     uint32_t event_start;
     uint8_t event_start_us;
-    /* The current BIG event is at anchor_base + anchor_base_offset_us +
-     * anchor_offset ISO intervals
+    /* The current BIG event is at anchor + anchor_base_offset_us +
+     * anchor.offset ISO intervals
      */
-    uint32_t anchor_base_ticks;
-    uint8_t anchor_base_rem_us;
+    struct ble_ll_tmr_anchor anchor;
     uint32_t anchor_base_offset_us;
-    uint16_t anchor_offset;
     struct ble_ll_sched_item sch;
     struct ble_npl_event event_done;
 
