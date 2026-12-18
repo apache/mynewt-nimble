@@ -273,10 +273,8 @@ ble_ll_iso_big_terminate_complete(struct ble_ll_iso_big *big)
     struct ble_hci_ev *hci_ev;
     struct ble_hci_ev_le_subev_terminate_big_complete *evt;
     uint8_t big_handle;
-    uint8_t reason;
 
     big_handle = big->handle;
-    reason = big->term_reason;
 
     ble_ll_iso_big_free(big);
 
@@ -292,7 +290,10 @@ ble_ll_iso_big_terminate_complete(struct ble_ll_iso_big *big)
     memset(evt, 0, hci_ev->length);
     evt->subev_code = BLE_HCI_LE_SUBEV_TERMINATE_BIG_COMPLETE;
     evt->big_handle = big_handle;
-    evt->reason = reason;
+    /* Only the local Host terminates a BIG (Core 7.0, Vol 4, Part E, 7.7.65.28).
+     * Its Reason goes in the BIG_TERMINATE_IND.
+     */
+    evt->reason = BLE_ERR_CONN_TERM_LOCAL;
 
     ble_transport_to_hs_evt(hci_ev);
 }
