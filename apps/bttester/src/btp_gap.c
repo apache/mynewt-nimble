@@ -199,6 +199,9 @@ controller_info(const void *cmd, uint16_t cmd_len,
     supported_settings |= BIT(BTP_GAP_SETTINGS_LE);
     supported_settings |= BIT(BTP_GAP_SETTINGS_ADVERTISING);
     supported_settings |= BIT(BTP_GAP_SETTINGS_SC);
+#if MYNEWT_VAL(BLE_EXT_ADV)
+    supported_settings |= BIT(BTP_GAP_SETTINGS_SCANNABLE);
+#endif
 
 #if MYNEWT_VAL(BLE_EXT_ADV)
     if (adv_params.connectable) {
@@ -265,6 +268,34 @@ set_connectable(const void *cmd, uint16_t cmd_len,
     *rsp_len = sizeof(*rp);
 
     return BTP_STATUS_SUCCESS;
+}
+
+static uint8_t
+set_scannable(const void *cmd, uint16_t cmd_len, void *rsp, uint16_t *rsp_len)
+{
+#if MYNEWT_VAL(BLE_EXT_ADV)
+    const struct btp_gap_set_scannable_cmd *cp = cmd;
+    struct btp_gap_set_scannable_rp *rp = rsp;
+
+    SYS_LOG_DBG("");
+
+    if (cp->scannable) {
+        current_settings |= BIT(BTP_GAP_SETTINGS_SCANNABLE);
+        adv_params.scannable = 1;
+    } else {
+        current_settings &= ~BIT(BTP_GAP_SETTINGS_SCANNABLE);
+        adv_params.scannable = 0;
+    }
+
+    rp->current_settings = htole32(current_settings);
+
+    *rsp_len = sizeof(*rp);
+
+    return BTP_STATUS_SUCCESS;
+#else
+    /* Legacy advertising API has no scannable parameter */
+    return BTP_STATUS_FAILED;
+#endif
 }
 
 static uint8_t
@@ -2234,6 +2265,11 @@ static const struct btp_handler handlers[] = {
      .opcode = BTP_GAP_SET_CONNECTABLE,
      .expect_len = sizeof(struct btp_gap_set_connectable_cmd),
      .func = set_connectable,
+     },
+    {
+     .opcode = BTP_GAP_SET_SCANNABLE,
+     .expect_len = sizeof(struct btp_gap_set_scannable_cmd),
+     .func = set_scannable,
      },
     {
      .opcode = BTP_GAP_SET_DISCOVERABLE,
