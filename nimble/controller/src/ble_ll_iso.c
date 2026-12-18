@@ -751,6 +751,12 @@ ble_ll_iso_conn_find_by_handle(uint16_t conn_handle)
     return NULL;
 }
 
+bool
+ble_ll_iso_is_handle(uint16_t handle)
+{
+    return ble_ll_iso_conn_find_by_handle(handle) != NULL;
+}
+
 void
 ble_ll_iso_init(void)
 {

@@ -32,6 +32,7 @@
 #include "controller/ble_ll_ctrl.h"
 #include "controller/ble_ll_scan.h"
 #include "controller/ble_ll_adv.h"
+#include "controller/ble_ll_iso.h"
 #include "ble_ll_priv.h"
 #include "ble_ll_conn_priv.h"
 
@@ -1899,7 +1900,10 @@ ble_ll_conn_hci_rd_auth_pyld_tmo(const uint8_t *cmdbuf, uint8_t len,
 
     handle = le16toh(cmd->conn_handle);
     connsm = ble_ll_conn_find_by_handle(handle);
-    if (!connsm) {
+    if (ble_ll_iso_is_handle(handle)) {
+        rc = BLE_ERR_CMD_DISALLOWED;
+        rsp->tmo = 0;
+    } else if (!connsm) {
         rc = BLE_ERR_UNK_CONN_ID;
         rsp->tmo = 0;
     } else {
@@ -1946,6 +1950,8 @@ ble_ll_conn_hci_wr_auth_pyld_tmo(const uint8_t *cmdbuf, uint8_t len,
     if (tmo == 0) {
         /* Valid range is 0x0001 to 0xFFFF */
         rc = BLE_ERR_INV_HCI_CMD_PARMS;
+    } else if (ble_ll_iso_is_handle(handle)) {
+        rc = BLE_ERR_CMD_DISALLOWED;
     } else if (!connsm) {
         rc = BLE_ERR_UNK_CONN_ID;
     } else {
