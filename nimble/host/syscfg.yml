@@ -140,6 +140,15 @@ syscfg.defs:
         value: 0
         range: 0..4
 
+    BLE_SM_LVL_CENTRAL_NOTIFY:
+        description: >
+            With BLE_SM_LVL at 2 or more, notifications and indications
+            received on a link that is not encrypted are dropped. Set this
+            to pass them on to the application anyway for links the device
+            opened as the central, for example to accessories it does not
+            pair with. Links opened by the peer still need encryption.
+        value: 0
+
     BLE_SM_MAX_PROCS:
         description: >
             The maximum number of concurrent security manager procedures.

@@ -2677,6 +2677,35 @@ done:
     return rc;
 }
 
+/**
+ * Whether a value the peer notified or indicated is passed on. Security
+ * levels 2 and up want the link encrypted. With BLE_SM_LVL_CENTRAL_NOTIFY,
+ * a link made as the central is exempt: it is to an accessory that is not
+ * paired with, whose values can be read anyway.
+ */
+static int
+ble_att_svr_rx_value_allowed(uint16_t conn_handle)
+{
+    struct ble_hs_conn *conn;
+    int allowed;
+
+    if (MYNEWT_VAL(BLE_SM_LVL) < 2) {
+        return 1;
+    }
+
+    ble_hs_lock();
+
+    conn = ble_hs_conn_find_assert(conn_handle);
+    allowed = conn->bhc_sec_state.encrypted;
+#if MYNEWT_VAL(BLE_SM_LVL_CENTRAL_NOTIFY)
+    allowed = allowed || (conn->bhc_flags & BLE_HS_CONN_F_MASTER) != 0;
+#endif
+
+    ble_hs_unlock();
+
+    return allowed;
+}
+
 int
 ble_att_svr_rx_notify(uint16_t conn_handle, uint16_t cid, struct os_mbuf **rxom)
 {
@@ -2685,7 +2714,6 @@ ble_att_svr_rx_notify(uint16_t conn_handle, uint16_t cid, struct os_mbuf **rxom)
 #endif
 
     struct ble_att_notify_req *req;
-    struct ble_gap_sec_state sec_state;
     uint16_t handle;
     int rc;
 
@@ -2702,12 +2730,10 @@ ble_att_svr_rx_notify(uint16_t conn_handle, uint16_t cid, struct os_mbuf **rxom)
         return BLE_HS_EBADDATA;
     }
 
-    ble_att_svr_get_sec_state(conn_handle, &sec_state);
-
     /* All indications shall be confirmed, but only these with required
      * security established shall be pass to application
      */
-    if (MYNEWT_VAL(BLE_SM_LVL) >= 2 && !sec_state.encrypted) {
+    if (!ble_att_svr_rx_value_allowed(conn_handle)) {
         return 0;
     }
 
@@ -2822,7 +2848,6 @@ ble_att_svr_rx_indicate(uint16_t conn_handle, uint16_t cid, struct os_mbuf **rxo
 #endif
 
     struct ble_att_indicate_req *req;
-    struct ble_gap_sec_state sec_state;
     struct os_mbuf *txom;
     uint16_t handle;
     uint8_t att_err;
@@ -2855,12 +2880,10 @@ ble_att_svr_rx_indicate(uint16_t conn_handle, uint16_t cid, struct os_mbuf **rxo
         goto done;
     }
 
-    ble_att_svr_get_sec_state(conn_handle, &sec_state);
-
     /* All indications shall be confirmed, but only these with required
      * security established shall be pass to application
      */
-    if (MYNEWT_VAL(BLE_SM_LVL) >= 2 && !sec_state.encrypted) {
+    if (!ble_att_svr_rx_value_allowed(conn_handle)) {
         goto done;
     }
 
