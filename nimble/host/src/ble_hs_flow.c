@@ -42,6 +42,14 @@ static struct ble_npl_event ble_hs_flow_ev;
 /* Connection handle associated with each mbuf in ACL pool */
 static uint16_t ble_hs_flow_mbuf_conn_handle[ MYNEWT_VAL(BLE_TRANSPORT_ACL_FROM_LL_COUNT) ];
 
+/**
+ * Whether each mbuf in the ACL pool holds a received data packet that has not
+ * been reported to the controller yet.  The host also takes mbufs from this
+ * pool itself, for example when a response built in the request's buffer
+ * grows past it.  Freeing those must not count as a completed packet.
+ */
+static uint8_t ble_hs_flow_mbuf_rx_pending[ MYNEWT_VAL(BLE_TRANSPORT_ACL_FROM_LL_COUNT) ];
+
 static inline int
 ble_hs_flow_mbuf_index(const struct os_mbuf *om)
 {
@@ -160,6 +168,7 @@ ble_hs_flow_acl_free(struct os_mempool_ext *mpe, void *data, void *arg)
     struct ble_hs_conn *conn;
     const struct os_mbuf *om;
     uint16_t conn_handle;
+    uint8_t rx_pending;
     int idx;
     int rc;
 
@@ -167,11 +176,18 @@ ble_hs_flow_acl_free(struct os_mempool_ext *mpe, void *data, void *arg)
 
     idx = ble_hs_flow_mbuf_index(om);
     conn_handle = ble_hs_flow_mbuf_conn_handle[idx];
+    rx_pending = ble_hs_flow_mbuf_rx_pending[idx];
+    ble_hs_flow_mbuf_rx_pending[idx] = 0;
 
     /* Free the mbuf back to its pool. */
     rc = os_memblock_put_from_cb(&mpe->mpe_mp, data);
     if (rc != 0) {
         return rc;
+    }
+
+    /* Only a buffer that carried a received packet completes one. */
+    if (!rx_pending) {
+        return 0;
     }
 
     /* Allow nested locks - there are too many places where acl buffers can get
@@ -215,6 +231,7 @@ ble_hs_flow_track_data_mbuf(struct os_mbuf *om)
 
     hdr = (void *)om->om_data;
     ble_hs_flow_mbuf_conn_handle[idx] = BLE_HCI_DATA_HANDLE(hdr->hdh_handle_pb_bc);
+    ble_hs_flow_mbuf_rx_pending[idx] = 1;
 #endif
 }
 
