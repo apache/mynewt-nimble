@@ -41,6 +41,14 @@ struct ble_ll_tmr {
     struct hal_timer t;
 };
 
+struct ble_ll_tmr_anchor {
+    uint32_t ticks;
+    uint32_t itvl_us;
+    uint16_t offset;
+    uint16_t offset_max;
+    uint8_t rem_us;
+};
+
 static inline uint32_t
 ble_ll_tmr_get(void)
 {
@@ -156,6 +164,42 @@ ble_ll_tmr_sub(uint32_t *ticks, uint8_t *rem_us, uint32_t usecs)
     }
 
     *ticks -= t_ticks;
+}
+
+static inline void
+ble_ll_tmr_anchor_init(struct ble_ll_tmr_anchor *anchor, uint32_t ticks,
+                       uint8_t rem_us, uint32_t itvl_us)
+{
+    uint32_t offset_max;
+
+    BLE_LL_ASSERT(itvl_us > 0);
+
+    offset_max = UINT32_MAX / itvl_us;
+    if (offset_max > UINT16_MAX) {
+        offset_max = UINT16_MAX;
+    }
+
+    anchor->ticks = ticks;
+    anchor->rem_us = rem_us;
+    anchor->itvl_us = itvl_us;
+    anchor->offset = 0;
+    anchor->offset_max = offset_max;
+}
+
+static inline void
+ble_ll_tmr_anchor_event(struct ble_ll_tmr_anchor *anchor, uint32_t *ticks, uint8_t *rem_us)
+{
+    BLE_LL_ASSERT(anchor->offset <= anchor->offset_max);
+
+    *ticks = anchor->ticks;
+    *rem_us = anchor->rem_us;
+    ble_ll_tmr_add(ticks, rem_us, anchor->itvl_us * anchor->offset);
+
+    if (anchor->offset == anchor->offset_max) {
+        anchor->ticks = *ticks;
+        anchor->rem_us = *rem_us;
+        anchor->offset = 0;
+    }
 }
 
 static inline void
