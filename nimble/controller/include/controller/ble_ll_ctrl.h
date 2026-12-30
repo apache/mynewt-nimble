@@ -43,7 +43,8 @@ extern "C" {
 #define BLE_LL_CTRL_PROC_CIS_CREATE     (11)
 #define BLE_LL_CTRL_PROC_SUBRATE_REQ    (12)
 #define BLE_LL_CTRL_PROC_SUBRATE_UPDATE (13)
-#define BLE_LL_CTRL_PROC_NUM            (14)
+#define BLE_LL_CTRL_PROC_POWER_CTRL_REQ (14)
+#define BLE_LL_CTRL_PROC_NUM            (15)
 #define BLE_LL_CTRL_PROC_IDLE           (255)
 
 /* Checks if a particular control procedure is running */
@@ -341,6 +342,15 @@ void ble_ll_hci_ev_send_vs_assert(const char *file, uint32_t line);
 void ble_ll_hci_ev_send_vs_printf(uint8_t id, const char *fmt, ...);
 void ble_ll_hci_ev_send_vs_llcp_trace(uint8_t type, uint16_t handle, uint16_t count,
                                       void *pdu, size_t length);
+void ble_ll_ctrl_power_report_req_check(struct ble_ll_conn_sm *connsm);
+uint8_t ble_ll_ctrl_power_control_phy_mode_to_bit(uint8_t phy_mode);
+void ble_ll_ctrl_power_change_ind_send(struct ble_ll_conn_sm *connsm, uint8_t phys,
+                                       uint8_t tx_power_flags, int8_t delta,
+                                       int8_t radiative_tx_power);
+void ble_ll_hci_ev_transmit_power_report(struct ble_ll_conn_sm *connsm, uint8_t status,
+                                         uint8_t reason, uint8_t phy_mode,
+                                         int8_t radiative_tx_power, uint8_t tx_power_flags,
+                                         int8_t delta);
 
 uint8_t ble_ll_ctrl_phy_tx_transition_get(uint8_t phy_mask);
 uint8_t ble_ll_ctrl_phy_from_phy_mask(uint8_t phy_mask);

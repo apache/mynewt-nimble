@@ -1502,6 +1502,15 @@ conn_tx_pdu:
     return rc;
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+static void
+ble_ll_conn_event_tx_power_set(struct ble_ll_conn_sm *connsm)
+{
+    connsm->pwr_ctrl.event_tx_power = connsm->pwr_ctrl.curr_local_tx_power;
+    ble_ll_tx_power_set(connsm->pwr_ctrl.event_tx_power);
+}
+#endif
+
 /**
  * Schedule callback for start of connection event.
  *
@@ -1558,8 +1567,12 @@ ble_ll_conn_event_start_cb(struct ble_ll_sched_item *sch)
     ble_phy_mode_set(connsm->phy_data.tx_phy_mode, connsm->phy_data.rx_phy_mode);
 #endif
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    ble_ll_conn_event_tx_power_set(connsm);
+#else
     /* Set the power */
     ble_ll_tx_power_set(g_ble_ll_tx_power);
+#endif
 
     switch (connsm->conn_role) {
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
@@ -1851,6 +1864,29 @@ ble_ll_conn_auth_pyld_timer_start(struct ble_ll_conn_sm *connsm)
 }
 #endif
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+static void
+ble_ll_conn_init_tx_power(struct ble_ll_conn_sm *connsm)
+{
+    int8_t tx_power;
+    uint8_t min_max;
+    int i;
+
+    memset(&connsm->pwr_ctrl, 0, sizeof(connsm->pwr_ctrl));
+
+    tx_power = MIN(g_ble_ll_tx_power, ble_ll_tx_power_max());
+    min_max = ble_ll_tx_power_min_max(tx_power);
+
+    for (i = 0; i < BLE_PHY_NUM_MODE; i++) {
+        connsm->pwr_ctrl.local_tx_power[i] = tx_power;
+        connsm->pwr_ctrl.local_min_max[i] = min_max;
+        connsm->pwr_ctrl.remote_radiative_tx_power[i] = 127;
+    }
+
+    connsm->pwr_ctrl.curr_local_tx_power = tx_power;
+}
+#endif
+
 #if MYNEWT_VAL(BLE_LL_ROLE_CENTRAL)
 static void
 ble_ll_conn_central_common_init(struct ble_ll_conn_sm *connsm)
@@ -2136,6 +2172,10 @@ ble_ll_conn_sm_new(struct ble_ll_conn_sm *connsm)
     connsm->phy_data.pref_mask_rx = g_ble_ll_data.ll_pref_rx_phys;
     connsm->phy_data.pref_opts = 0;
     connsm->phy_tx_transition = 0;
+#endif
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    ble_ll_conn_init_tx_power(connsm);
 #endif
 
     /* Reset current control procedure */
@@ -2477,6 +2517,137 @@ ble_ll_conn_upd_cancel_pending(struct ble_ll_conn_sm *connsm)
     }
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+void
+ble_ll_conn_update_current_local_tx_power(struct ble_ll_conn_sm *connsm)
+{
+    uint8_t curr_phy_mode;
+    int8_t new_tx_power;
+    int8_t delta;
+
+#if MYNEWT_VAL(BLE_LL_PHY)
+    curr_phy_mode = connsm->phy_data.tx_phy_mode;
+#else
+    curr_phy_mode = BLE_PHY_MODE_1M;
+#endif
+
+    new_tx_power = connsm->pwr_ctrl.local_tx_power[curr_phy_mode];
+    if (connsm->pwr_ctrl.curr_local_tx_power == new_tx_power) {
+        return;
+    }
+
+    delta = new_tx_power - connsm->pwr_ctrl.curr_local_tx_power;
+    connsm->pwr_ctrl.curr_local_tx_power = new_tx_power;
+
+    if (connsm->pwr_ctrl.local_reports_enabled) {
+        ble_ll_hci_ev_transmit_power_report(connsm, BLE_ERR_SUCCESS, 0x00,
+                                            curr_phy_mode,
+                                            ble_ll_tx_power_to_radiative(new_tx_power),
+                                            connsm->pwr_ctrl.local_min_max[curr_phy_mode],
+                                            delta);
+    }
+}
+
+static void
+ble_ll_conn_tx_power_change_notify(struct ble_ll_conn_sm *connsm, uint8_t changed,
+                                   const int8_t *delta)
+{
+    const int8_t *tx_power = connsm->pwr_ctrl.local_tx_power;
+    const int8_t *min_max = connsm->pwr_ctrl.local_min_max;
+    uint8_t phys;
+    int i;
+    int j;
+
+    for (i = 0; i < BLE_PHY_NUM_MODE; i++) {
+        if (!(changed & (1 << i))) {
+            continue;
+        }
+
+        /* PHYs with the same values are reported in a single PDU */
+        phys = 0;
+        for (j = i; j < BLE_PHY_NUM_MODE; j++) {
+            if ((changed & (1 << j)) && (tx_power[j] == tx_power[i]) &&
+                (min_max[j] == min_max[i]) && (delta[j] == delta[i])) {
+                phys |= ble_ll_ctrl_power_control_phy_mode_to_bit(j);
+                changed &= ~(1 << j);
+            }
+        }
+
+        if (phys) {
+            ble_ll_ctrl_power_change_ind_send(connsm, phys, min_max[i], delta[i],
+                                              ble_ll_tx_power_to_radiative(tx_power[i]));
+        }
+    }
+}
+
+static void
+ble_ll_conn_tx_power_recalculate(struct ble_ll_conn_sm *connsm, int8_t prev_compensation)
+{
+    struct ble_ll_conn_power_control_data *pwr_ctrl = &connsm->pwr_ctrl;
+    int8_t delta[BLE_PHY_NUM_MODE];
+    uint8_t curr_phy_mode;
+    uint8_t prev_min_max;
+    uint8_t changed = 0;
+    int8_t prev_tx_power;
+    int diff;
+    int max;
+    int i;
+
+#if MYNEWT_VAL(BLE_LL_PHY)
+    curr_phy_mode = connsm->phy_data.tx_phy_mode;
+#else
+    curr_phy_mode = BLE_PHY_MODE_1M;
+#endif
+
+    max = ble_ll_tx_power_max();
+
+    for (i = 0; i < BLE_PHY_NUM_MODE; i++) {
+        prev_tx_power = pwr_ctrl->local_tx_power[i];
+        prev_min_max = pwr_ctrl->local_min_max[i];
+
+        pwr_ctrl->local_tx_power[i] = MIN(prev_tx_power, max);
+        pwr_ctrl->local_min_max[i] = ble_ll_tx_power_min_max(pwr_ctrl->local_tx_power[i]);
+
+        diff = pwr_ctrl->local_tx_power[i] + g_ble_ll_tx_power_compensation -
+               prev_tx_power - prev_compensation;
+        delta[i] = MAX(INT8_MIN, MIN(diff, INT8_MAX));
+
+        /* Peer is also notified if current power became the maximum one */
+        if (delta[i] || ((i == curr_phy_mode) &&
+                         (pwr_ctrl->local_min_max[i] & ~prev_min_max & 0x02))) {
+            changed |= 1 << i;
+        }
+    }
+
+    pwr_ctrl->curr_local_tx_power = pwr_ctrl->local_tx_power[curr_phy_mode];
+
+    if (pwr_ctrl->local_reports_enabled && delta[curr_phy_mode]) {
+        ble_ll_hci_ev_transmit_power_report(
+            connsm, BLE_ERR_SUCCESS, 0x00, curr_phy_mode,
+            ble_ll_tx_power_to_radiative(pwr_ctrl->curr_local_tx_power),
+            pwr_ctrl->local_min_max[curr_phy_mode], delta[curr_phy_mode]);
+    }
+
+    if (pwr_ctrl->peer_req_rxd) {
+        ble_ll_conn_tx_power_change_notify(connsm, changed, delta);
+    }
+}
+
+void
+ble_ll_conn_tx_power_compensation_update(int8_t prev_compensation)
+{
+    struct ble_ll_conn_sm *connsm;
+
+    if (g_ble_ll_tx_power_compensation == prev_compensation) {
+        return;
+    }
+
+    SLIST_FOREACH(connsm, &g_ble_ll_conn_active_list, act_sle) {
+        ble_ll_conn_tx_power_recalculate(connsm, prev_compensation);
+    }
+}
+#endif
+
 /**
  * Called to move to the next connection event.
  *
@@ -2814,6 +2985,9 @@ ble_ll_conn_next_event(struct ble_ll_conn_sm *connsm)
             connsm->phy_data.tx_phy_mode =
                                 ble_ll_phy_to_phy_mode(connsm->phy_data.cur_tx_phy,
                                                    connsm->phy_data.pref_opts);
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+            ble_ll_conn_update_current_local_tx_power(connsm);
+#endif
         }
 
         if (connsm->phy_data.new_rx_phy) {
@@ -3783,6 +3957,19 @@ conn_rx_data_pdu_end:
     os_mbuf_free_chain(rxpdu);
 }
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+void
+ble_ll_conn_rx_isr_early_end(void)
+{
+    struct ble_ll_conn_sm *connsm = g_ble_ll_conn_cur_sm;
+
+    /* New power shall take effect before LL_POWER_CONTROL_RSP is sent */
+    if (connsm && (connsm->pwr_ctrl.event_tx_power != connsm->pwr_ctrl.curr_local_tx_power)) {
+        ble_ll_conn_event_tx_power_set(connsm);
+    }
+}
+#endif
+
 /**
  * Called when a packet has been received while in the connection state.
  *
@@ -3820,6 +4007,11 @@ ble_ll_conn_rx_isr_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
 
     rc = -1;
     connsm = g_ble_ll_conn_cur_sm;
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    /* Not every PHY driver calls ble_ll_rx_early_end() */
+    ble_ll_conn_rx_isr_early_end();
+#endif
 
     /* Retrieve the header and payload length */
     hdr_byte = rxbuf[0];

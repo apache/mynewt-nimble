@@ -1355,6 +1355,11 @@ ble_ll_rx_early_end(uint8_t *rxbuf, struct ble_mbuf_hdr *rxhdr)
         ble_ll_iso_big_sync_rx_isr_early_end(rxbuf, rxhdr);
     }
 #endif
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    if (BLE_MBUF_HDR_RX_STATE(rxhdr) == BLE_LL_STATE_CONNECTION) {
+        ble_ll_conn_rx_isr_early_end();
+    }
+#endif
 }
 
 uint8_t
@@ -2014,6 +2019,10 @@ ble_ll_init(void)
     features |= BLE_LL_FEAT_CS_PCT_QUALITY_IND;
 #endif
 
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    features |= BLE_LL_FEAT_POWER_CTRL_REQ | BLE_LL_FEAT_POWER_CHANGE_IND;
+#endif
+
 #if MYNEWT_VAL(BLE_LL_CFG_FEAT_LL_PERIODIC_ADV_ADI_SUPPORT)
     features |= BLE_LL_FEAT_PERIODIC_ADV_ADI;
 #endif
@@ -2115,6 +2124,71 @@ ble_ll_tx_power_round(int tx_power)
 
     return tx_power;
 }
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+int
+ble_ll_tx_power_max(void)
+{
+    int limit;
+    int level;
+    int i;
+
+    limit = MIN(MYNEWT_VAL(BLE_LL_TX_PWR_MAX_DBM) - g_ble_ll_tx_power_compensation,
+                INT8_MAX);
+
+    for (i = limit; i > INT8_MIN; i--) {
+        level = ble_ll_tx_power_round(i);
+        if (level <= limit) {
+            return level;
+        }
+    }
+
+    return ble_ll_tx_power_round(INT8_MIN);
+}
+
+int
+ble_ll_tx_power_ceil(int tx_power)
+{
+    int level;
+    int max;
+    int i;
+
+    max = ble_ll_tx_power_max();
+
+    /* PHY may round power down, so find lowest level that is high enough */
+    for (i = INT8_MIN; i <= INT8_MAX; i++) {
+        level = ble_ll_tx_power_round(i);
+        if (level >= tx_power) {
+            return MIN(level, max);
+        }
+    }
+
+    return max;
+}
+
+uint8_t
+ble_ll_tx_power_min_max(int tx_power)
+{
+    uint8_t flags = 0;
+
+    if (tx_power <= ble_ll_tx_power_round(INT8_MIN)) {
+        flags |= 0x01;
+    }
+    if (tx_power >= ble_ll_tx_power_max()) {
+        flags |= 0x02;
+    }
+
+    return flags;
+}
+
+int8_t
+ble_ll_tx_power_to_radiative(int tx_power)
+{
+    tx_power += g_ble_ll_tx_power_compensation;
+
+    return MAX(-127, MIN(tx_power, 20));
+}
+#endif
 
 void
 ble_ll_tx_power_set(int tx_power)

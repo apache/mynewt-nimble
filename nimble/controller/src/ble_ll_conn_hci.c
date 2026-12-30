@@ -2003,7 +2003,11 @@ ble_ll_conn_hci_cb_read_tx_pwr(const uint8_t *cmdbuf, uint8_t len,
     }
 
     rsp->conn_handle = cmd->conn_handle;
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    rsp->tx_level = ble_ll_tx_power_to_radiative(ble_ll_tx_power_max());
+#else
     rsp->tx_level = g_ble_ll_tx_power;
+#endif
 
     *rsplen = sizeof(*rsp);
 
@@ -2267,6 +2271,150 @@ ble_ll_set_default_sync_transfer_params(const uint8_t *cmdbuf, uint8_t len)
     g_ble_ll_conn_sync_transfer_params.max_skip = skip;
 
     return BLE_ERR_SUCCESS;
+}
+#endif
+
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+static int
+ble_ll_conn_hci_tx_power_phy_to_mode(uint8_t phy)
+{
+    switch (phy) {
+    case BLE_HCI_LE_PHY_1M:
+        return BLE_PHY_MODE_1M;
+#if MYNEWT_VAL(BLE_LL_CFG_FEAT_LE_2M_PHY)
+    case BLE_HCI_LE_PHY_2M:
+        return BLE_PHY_MODE_2M;
+#endif
+#if MYNEWT_VAL(BLE_LL_CFG_FEAT_LE_CODED_PHY)
+    case BLE_HCI_LE_PHY_CODED_S8:
+        return BLE_PHY_MODE_CODED_125KBPS;
+    case BLE_HCI_LE_PHY_CODED_S2:
+        return BLE_PHY_MODE_CODED_500KBPS;
+#endif
+    default:
+        return -1;
+    }
+}
+
+int
+ble_ll_conn_hci_enhanced_read_tx_power_level(const uint8_t *cmdbuf, uint8_t len,
+                                             uint8_t *rspbuf, uint8_t *rsplen)
+{
+    const struct ble_hci_le_enh_read_transmit_power_level_cp *cmd = (const void *)cmdbuf;
+    struct ble_hci_le_enh_read_transmit_power_level_rp *rsp = (void *)rspbuf;
+    struct ble_ll_conn_sm *connsm;
+    int phy_mode;
+    int rc;
+
+    if (len != sizeof(*cmd)) {
+        rc = BLE_ERR_INV_HCI_CMD_PARMS;
+        goto done;
+    }
+
+    phy_mode = ble_ll_conn_hci_tx_power_phy_to_mode(cmd->phy);
+    if (phy_mode < 0) {
+        rc = BLE_ERR_UNSUPPORTED;
+        goto done;
+    }
+
+    connsm = ble_ll_conn_find_by_handle(le16toh(cmd->conn_handle));
+    if (!connsm) {
+        rc = BLE_ERR_UNK_CONN_ID;
+        goto done;
+    }
+
+    rsp->phy = cmd->phy;
+    rsp->curr_tx_power_level =
+        ble_ll_tx_power_to_radiative(connsm->pwr_ctrl.local_tx_power[phy_mode]);
+    rsp->max_tx_power_level = ble_ll_tx_power_to_radiative(ble_ll_tx_power_max());
+
+    rc = BLE_ERR_SUCCESS;
+done:
+    *rsplen = sizeof(*rsp);
+    rsp->conn_handle = cmd->conn_handle;
+    return rc;
+}
+
+int
+ble_ll_conn_hci_read_remote_tx_power_level(const uint8_t *cmdbuf, uint8_t len)
+{
+    const struct ble_hci_le_read_remote_transmit_power_level_cp *cmd = (const void *)cmdbuf;
+    struct ble_ll_conn_sm *connsm;
+    int phy_mode;
+
+    if (len != sizeof(*cmd)) {
+        return BLE_ERR_INV_HCI_CMD_PARMS;
+    }
+
+    connsm = ble_ll_conn_find_by_handle(le16toh(cmd->conn_handle));
+    if (!connsm) {
+        return BLE_ERR_UNK_CONN_ID;
+    }
+
+    if (!ble_ll_conn_rem_feature_check(connsm, BLE_LL_FEAT_POWER_CTRL_REQ)) {
+        return BLE_ERR_UNSUPP_REM_FEATURE;
+    }
+
+    phy_mode = ble_ll_conn_hci_tx_power_phy_to_mode(cmd->phy);
+    if (phy_mode < 0) {
+        return BLE_ERR_UNSUPPORTED;
+    }
+
+    if (IS_PENDING_CTRL_PROC(connsm, BLE_LL_CTRL_PROC_POWER_CTRL_REQ)) {
+        if (connsm->flags.power_request_host_w4event ||
+            (connsm->pwr_ctrl.req_phy_mode != phy_mode)) {
+            return BLE_ERR_CTLR_BUSY;
+        }
+
+        connsm->flags.power_request_host_w4event = 1;
+        return BLE_ERR_SUCCESS;
+    }
+
+    connsm->pwr_ctrl.req_phy_mode = phy_mode;
+    connsm->flags.power_request_host_w4event = 1;
+
+    ble_ll_ctrl_proc_start(connsm, BLE_LL_CTRL_PROC_POWER_CTRL_REQ);
+
+    return BLE_ERR_SUCCESS;
+}
+
+int
+ble_ll_conn_hci_set_tx_power_report_enable(const uint8_t *cmdbuf, uint8_t len,
+                                           uint8_t *rspbuf, uint8_t *rsplen)
+{
+    const struct ble_hci_le_set_transmit_power_report_enable_cp *cmd = (const void *)cmdbuf;
+    struct ble_hci_le_set_transmit_power_report_enable_rp *rsp = (void *)rspbuf;
+    struct ble_ll_conn_sm *connsm;
+    int rc;
+
+    if (len != sizeof(*cmd)) {
+        rc = BLE_ERR_INV_HCI_CMD_PARMS;
+        goto done;
+    }
+
+    connsm = ble_ll_conn_find_by_handle(le16toh(cmd->conn_handle));
+    if (!connsm) {
+        rc = BLE_ERR_UNK_CONN_ID;
+        goto done;
+    }
+
+    if (cmd->local_enable & 0xfe || cmd->remote_enable & 0xfe) {
+        rc = BLE_ERR_INV_HCI_CMD_PARMS;
+        goto done;
+    }
+
+    connsm->pwr_ctrl.local_reports_enabled = cmd->local_enable;
+    connsm->pwr_ctrl.remote_reports_enabled = cmd->remote_enable;
+
+    connsm->pwr_ctrl.pending_report_req = cmd->remote_enable;
+    ble_ll_ctrl_power_report_req_check(connsm);
+
+    rc = BLE_ERR_SUCCESS;
+
+done:
+    *rsplen = sizeof(*rsp);
+    rsp->conn_handle = cmd->conn_handle;
+    return rc;
 }
 #endif
 #endif

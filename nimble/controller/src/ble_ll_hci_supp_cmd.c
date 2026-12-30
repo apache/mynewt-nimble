@@ -311,6 +311,11 @@ static const uint8_t octet_44 = OCTET(
 #if MYNEWT_VAL(BLE_LL_ISO)
     CMD_BIT(2) /* HCI LE Read ISO Link Quality */
 #endif
+#if MYNEWT_VAL(BLE_LL_POWER_CONTROL_REQ)
+    CMD_BIT(3) /* HCI LE Enhanced Read Transmit Power Level */
+    CMD_BIT(4) /* HCI LE Read Remote Transmit Power Level */
+    CMD_BIT(7) /* HCI LE Set Transmit Power Reporting Enable */
+#endif
 );
 
 static const uint8_t octet_46 = OCTET(
