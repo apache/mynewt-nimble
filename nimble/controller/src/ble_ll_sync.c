@@ -2463,8 +2463,7 @@ ble_ll_sync_transfer(const uint8_t *cmdbuf, uint8_t len,
     int rc;
 
     if (len != sizeof(*cmd)) {
-        rc = BLE_ERR_INV_HCI_CMD_PARMS;
-        goto done;
+        return BLE_ERR_INV_HCI_CMD_PARMS;
     }
 
     handle = le16toh(cmd->sync_handle);
