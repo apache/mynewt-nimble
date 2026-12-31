@@ -767,8 +767,9 @@ ble_ll_conn_hci_ext_create(const uint8_t *cmdbuf, uint8_t len)
 #endif
     int rc;
 
-    /* validate length */
-    if (len < sizeof(*cmd) +
+    /* validate length; init_phy_mask is only valid once the fixed part fits */
+    if (len < sizeof(*cmd) ||
+        len < sizeof(*cmd) +
               __builtin_popcount(cmd->init_phy_mask) * sizeof(*params)) {
         return BLE_ERR_INV_HCI_CMD_PARMS;
     }
@@ -2159,8 +2160,7 @@ ble_ll_set_sync_transfer_params(const uint8_t *cmdbuf, uint8_t len,
     int rc;
 
     if (len != sizeof(*cmd)) {
-        rc = BLE_ERR_INV_HCI_CMD_PARMS;
-        goto done;
+        return BLE_ERR_INV_HCI_CMD_PARMS;
     }
 
     if (MYNEWT_VAL(BLE_VERSION) >= 53) {

@@ -452,8 +452,7 @@ ble_ll_iso_remove_iso_data_path(const uint8_t *cmdbuf, uint8_t cmdlen,
     int rc;
 
     if (cmdlen != sizeof(*cmd)) {
-        rc = BLE_ERR_INV_HCI_CMD_PARMS;
-        goto done;
+        return BLE_ERR_INV_HCI_CMD_PARMS;
     }
 
     conn_handle = le16toh(cmd->conn_handle);

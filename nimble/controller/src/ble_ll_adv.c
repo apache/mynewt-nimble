@@ -4414,8 +4414,7 @@ ble_ll_adv_periodic_set_info_transfer(const uint8_t *cmdbuf, uint8_t len,
      int rc;
 
      if (len != sizeof(*cmd)) {
-         rc = BLE_ERR_INV_HCI_CMD_PARMS;
-         goto done;
+         return BLE_ERR_INV_HCI_CMD_PARMS;
      }
 
      advsm = ble_ll_adv_sm_find_configured(cmd->adv_handle);
